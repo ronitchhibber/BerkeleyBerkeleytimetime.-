@@ -188,6 +188,33 @@ def cmd_fetch(args) -> int:
     return 0
 
 
+def cmd_lab(args) -> int:
+    """Test on recent real sessions, score the forward test, re-tune, write the report."""
+    from .data.yahoo import complete_sessions, fetch_bars
+    from .lab import run_lab
+
+    cfg = _config(args)
+    now = datetime.now(ET)
+    if args.csv:
+        bars, source = read_csv(args.csv), f"CSV {args.csv}"
+    else:
+        _say(f"fetching {cfg.strategy.timeframe_minutes}-minute bars for {len(cfg.symbols)} symbols from Yahoo Finance")
+        bars = fetch_bars(cfg.symbols, tf_minutes=cfg.strategy.timeframe_minutes)
+        source = "Yahoo Finance 5-minute bars"
+        write_csv(Path("data") / "yahoo_5m.csv", bars)
+    bars = complete_sessions(bars, now=now)
+    if not bars:
+        raise SystemExit("no complete sessions to test on")
+    summary = run_lab(
+        bars, Path(args.lab_dir), base=cfg, train=args.train, window=args.window,
+        workers=args.workers or min(4, os.cpu_count() or 1), now=now, source=source, log=_say,
+    )
+    _say((Path(args.lab_dir) / "REPORT.md").read_text())
+    new = summary["new_rows"]
+    _say(f"{len(new)} new session(s) added to {args.lab_dir}/ledger.jsonl; settings for the next session: {summary['champion']['variant']}")
+    return 0
+
+
 def _trading_broker(mode: str, confirm_live: bool):
     from .broker.alpaca import AlpacaBroker, require_live_opt_in
 
@@ -373,6 +400,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--end", required=True, help="YYYY-MM-DD")
     p.add_argument("--out", default="data/bars.csv")
     p.set_defaults(func=cmd_fetch)
+
+    p = sub.add_parser("lab", help="test on recent real sessions, score the forward test, re-tune")
+    common(p, llm=False)
+    p.add_argument("--csv", help="use this bar file instead of fetching from Yahoo Finance")
+    p.add_argument("--lab-dir", default="lab", help="where the ledger, locked settings and report live")
+    p.add_argument("--train", type=int, default=20, help="sessions used to choose the next session's settings")
+    p.add_argument("--window", type=int, default=30, help="sessions covered by the report")
+    p.add_argument("--workers", type=int, default=0)
+    p.set_defaults(func=cmd_lab)
 
     p = sub.add_parser("run", help="trade one live session")
     common(p)

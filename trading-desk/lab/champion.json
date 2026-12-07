@@ -1,0 +1,25 @@
+{
+  "variant": "orb-both-3R-or30",
+  "label": "ORB only, long and short, 3R target, 30-min opening range",
+  "overrides": {
+    "strategy": {
+      "orb_enabled": true,
+      "vwap_enabled": false,
+      "orb_minutes": 30,
+      "orb_r_multiple": 3.0,
+      "vwap_r_multiple": 3.0
+    },
+    "risk": {
+      "allow_long": true,
+      "allow_short": true
+    }
+  },
+  "train_score": 1.32,
+  "train_window": [
+    "2026-11-06",
+    "2026-12-04"
+  ],
+  "locked_after": "2026-12-04",
+  "locked_at": "2026-12-07T14:05:53-05:00",
+  "changed_from": null
+}

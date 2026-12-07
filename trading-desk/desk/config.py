@@ -33,6 +33,7 @@ class RiskConfig:
     flatten_at: time = time(15, 55)
     symbol_cooldown_minutes: int = 30  # after a stop-out in that symbol
     allow_short: bool = True
+    allow_long: bool = True
     # Pattern-day-trader guard: block the 4th day trade in 5 sessions under the
     # equity threshold. Turn on if your account type and broker apply the rule.
     pdt_guard: bool = False

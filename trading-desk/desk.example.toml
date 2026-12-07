@@ -18,6 +18,7 @@ last_entry = "15:30"
 flatten_at = "15:55"
 symbol_cooldown_minutes = 30
 allow_short = true            # shorting needs a margin account at the broker
+allow_long = true
 pdt_guard = false             # block the 4th day trade in 5 sessions under the threshold
 pdt_equity_threshold = 25000.0
 

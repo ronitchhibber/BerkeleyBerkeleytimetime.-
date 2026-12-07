@@ -14,7 +14,7 @@ from math import floor
 from pathlib import Path
 
 from .config import RiskConfig
-from .models import SHORT, Signal, Trade
+from .models import LONG, SHORT, Signal, Trade
 
 
 @dataclass(slots=True)
@@ -149,6 +149,8 @@ class RiskManager:
             return reject("after last-entry time")
         if signal.side == SHORT and not cfg.allow_short:
             return reject("shorting disabled")
+        if signal.side == LONG and not cfg.allow_long:
+            return reject("long entries disabled")
         if self.trades_today >= cfg.max_trades_per_day:
             return reject("daily trade cap reached")
         if open_positions >= cfg.max_open_positions:

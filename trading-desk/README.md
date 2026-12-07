@@ -4,7 +4,7 @@ Six Grok Bot templates for a day-trading research desk, plus a Python bot that t
 
 It lives in its own folder and shares nothing with the Berkeleytime app in the rest of this repository.
 
-**Status, plainly.** The bot runs end to end offline and has 132 passing tests. It has not been run against real market data, the xAI API or an Alpaca account: this was built in a sandbox with no keys and no access to those hosts. The strategies are standard textbook setups with no demonstrated edge. Treat it as a paper-trading system until your own results say otherwise. Nothing here is financial advice.
+**Status, plainly.** The bot runs end to end offline and has 144 passing tests. It has been replayed over recent real 5-minute bars with simulated fills (see Part 3 and `lab/REPORT.md`); it has not been run against the xAI API or an Alpaca account. The strategies are standard textbook setups, and on the real sessions tested so far their results are not distinguishable from chance. Treat it as a paper-trading system until your own results say otherwise. Nothing here is financial advice.
 
 ## Quick start (no keys needed)
 
@@ -118,6 +118,29 @@ A live session makes six model calls for the brief, one per trade ticket, and on
 
 Backtests use the mock brain by default on purpose: a real model asked about a past date may know what happened next, so its backtest result would be meaningless.
 
+## Part 3: the lab (test, re-tune, forward test, repeat)
+
+```bash
+python -m desk lab        # needs network access to query1/query2.finance.yahoo.com; no API key
+```
+
+One run does three things on the last ~60 sessions of real 5-minute bars (Yahoo Finance, the most it serves):
+
+1. **Replays 45 settings variants** through the same engine with simulated fills: which setups are on, long/short/both, 1.5R/2R/3R targets, 15- or 30-minute opening range.
+2. **Scores the forward test.** The settings locked by the previous run are scored on each session that has closed since, and the result is appended to `lab/ledger.jsonl`. Rows are never rewritten.
+3. **Re-tunes.** It picks the settings with the steadiest daily returns over the trailing 20 sessions, keeps the current pick unless a challenger is clearly better, stands aside if nothing made money, and writes the choice to `lab/champion.json` for the next session.
+
+`lab/REPORT.md` is regenerated each run: the last 30 sessions for the defaults, for nightly re-tuning, and for the best-in-hindsight variant; whether recent winners kept winning; the locked settings; and the ledger.
+
+How to read it:
+
+- A ledger row is `forward` only when its settings were written down before that session opened. Committing `lab/` after each run makes that checkable from git history. `walkforward` rows were reconstructed afterwards under the same rule.
+- `t` is how many standard errors the average day is from zero. Below about 2 is chance. With 45 variants tried, the luckiest one reaches about 2.8 with no edge at all.
+- The report compares re-tuning against leaving the defaults alone on the same days. If re-tuning does not win that comparison in the forward rows, it is curve-fitting.
+- Sixty sessions is too little to establish or rule out a small edge. More history (Alpaca serves years of 5-minute bars with a free key: `desk fetch`, then `desk lab --csv`) helps more than more tuning.
+
+The lab does not send orders and does not change what `desk run` trades; `lab/champion.json` is a record, not a live config.
+
 ## Things to know before trusting it
 
 - **Unverified integrations.** The Alpaca and xAI clients are tested against request and response shapes taken from their documentation, not the live services. Run `desk doctor`, then shadow mode, before anything else. `XAI_MODEL` defaults to `grok-4.7`, taken from xAI's documentation examples; confirm it with `desk doctor`.
@@ -144,11 +167,13 @@ desk/
   engine.py           the event loop shared by backtest, shadow, paper and live
   live.py             real-time session loop
   broker/             paper.py (simulator), alpaca.py (bracket orders)
-  data/               synthetic.py, csvfeed.py, alpaca.py
+  data/               synthetic.py, csvfeed.py, alpaca.py, yahoo.py
   llm/                mock.py, xai.py, anthropic_client.py
   journal.py          trade and decision logs, statistics, reports
+  lab.py              replay on real sessions, forward-test ledger, nightly re-tune
   cli.py              the commands above
-tests/                132 tests
+lab/                  forward-test ledger, locked settings and the latest report (written by `desk lab`)
+tests/                144 tests
 ```
 
 Each run writes `trades.jsonl`, `decisions.jsonl` (every signal with the stage and reason it was accepted or turned down), `equity.jsonl` and `report.md` under `runs/`. The seats' outputs and the Desk Lead's accumulated lessons go under `workspace/`.
