@@ -80,10 +80,13 @@ def variant_config(base: Config, variant: Variant) -> Config:
 
 
 # ---- replay ------------------------------------------------------------------
-def replay(base: Config, variant: Variant, bars: list[Bar]) -> dict:
-    """Run one variant over the bars; return per-day results keyed by ISO date."""
+def replay(base: Config, variant: Variant, bars: list[Bar], *, desk: bool = True) -> dict:
+    """Run one variant over the bars; return per-day results keyed by ISO date.
+
+    `desk=False` skips the research seats (rules-only brief: every symbol, every setup).
+    """
     cfg = variant_config(base, variant)
-    desk = ResearchDesk(make_llm("mock"), cfg.desk, cfg.risk, workspace=None)
+    desk = ResearchDesk(make_llm("mock"), cfg.desk, cfg.risk, workspace=None) if desk else None
     journal = Journal()
     engine = Engine(cfg, PaperBroker(cfg.broker, cfg.strategy.timeframe_minutes), desk=desk, journal=journal)
     engine.run(bars)
@@ -395,6 +398,10 @@ def run_lab(
         "ledger_tail": ledger[-15:],
         "ledger_days": len(ledger),
     }
+    from .experiments import research_summary, score_tracks
+
+    score_tracks(bars, lab_dir, base=base, now=now or datetime.now(ET), log=log)
+    summary["research"] = research_summary(lab_dir)
     (lab_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     (lab_dir / "REPORT.md").write_text(render(summary))
     return summary
@@ -546,4 +553,8 @@ def render(summary: dict) -> str:
         "(settings chosen only from earlier sessions), so they are fair but not pre-registered.",
         "",
     ]
+    if s.get("research"):
+        from .experiments import render_research
+
+        lines += render_research(s["research"])
     return "\n".join(lines)

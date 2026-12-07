@@ -1,0 +1,199 @@
+"""The research loop: plug-in strategies, the experiment gates, and forward-test tracks."""
+
+import json
+from datetime import date, datetime, timedelta
+
+import pytest
+
+from desk import experiments
+from desk.brief import ANY_SETUP, Brief
+from desk.config import Config, StrategyConfig, load_config
+from desk.data import generate_bars, trading_days
+from desk.experiments import read_jsonl, research_summary, render_research, run_experiment, score_tracks, spec_overrides
+from desk.indicators import SymbolState
+from desk.models import ET, LONG, SHORT, Bar
+from desk.playbook import REGISTRY, LateMomentum, MarketAligned
+from desk.strategies import build_strategies
+from helpers import signal
+
+SYMBOLS = ["SPY", "AAPL", "NVDA", "TSLA"]
+
+
+def feed(strategy, bars, tf=5):
+    """Run a strategy over bars the way the engine does (all states updated, then strategies)."""
+    from itertools import groupby
+
+    states, out = {}, []
+    strategy.states = states
+    for _, group in groupby(bars, key=lambda b: b.ts):
+        group = list(group)
+        for b in group:
+            st = states.setdefault(b.symbol, SymbolState(b.symbol, tf, 15))
+            if st.day != b.ts.date():
+                st.start_day(b.ts.date())
+            st.update(b)
+        for b in group:
+            out += strategy.on_bar(states[b.symbol], b)
+    return out
+
+
+@pytest.mark.parametrize("name", sorted(REGISTRY))
+def test_every_research_strategy_emits_well_formed_brackets(name):
+    bars = generate_bars(SYMBOLS, trading_days(date(2026, 6, 26), 25), seed=3, trend_prob=0.3)
+    signals = feed(REGISTRY[name](StrategyConfig(), {}), bars)
+    assert signals, f"{name} never fired on 25 synthetic sessions"
+    for s in signals:
+        assert s.side in (LONG, SHORT) and s.symbol in SYMBOLS
+        if s.side == LONG:
+            assert s.stop < s.entry < s.target
+        else:
+            assert s.target < s.entry < s.stop
+        assert 9 * 60 + 35 <= s.ts.hour * 60 + s.ts.minute <= 15 * 60 + 30
+
+
+def test_unknown_names_and_parameters_are_refused():
+    with pytest.raises(ValueError, match="unknown parameter"):
+        LateMomentum(StrategyConfig(), {"revese": True})
+    cfg = StrategyConfig(experimental={"moon_phase": {}})
+    with pytest.raises(ValueError, match="unknown experimental strategy"):
+        build_strategies(cfg)
+
+
+def session(symbol, day, closes):
+    """One session of 78 bars from a list of (bar index -> close) anchor points, flat in between."""
+    out, price = [], closes[0]
+    t0 = datetime(day.year, day.month, day.day, 9, 30, tzinfo=ET)
+    for i in range(78):
+        nxt = closes.get(i, price)
+        out.append(Bar(symbol, t0 + timedelta(minutes=5 * i), price, max(price, nxt) + 0.05, min(price, nxt) - 0.05, nxt, 1e5))
+        price = nxt
+    return out
+
+
+def test_late_momentum_follows_the_morning_and_reverse_fades_it():
+    d1, d2 = date(2026, 6, 1), date(2026, 6, 2)
+    bars = session("AAA", d1, {0: 100.0}) + session("AAA", d2, {0: 100.0, 3: 101.0})  # up 1% by 10:00
+    follow = feed(LateMomentum(StrategyConfig(), {}), bars)
+    fade = feed(LateMomentum(StrategyConfig(), {"reverse": True}), bars)
+    assert [(s.side, s.ts.hour, s.ts.minute) for s in follow] == [(LONG, 15, 30)]
+    assert [(s.side, s.ts.hour, s.ts.minute) for s in fade] == [(SHORT, 15, 30)]
+    assert fade[0].stop > fade[0].entry > fade[0].target
+
+
+def test_market_aligned_drops_signals_against_the_benchmark():
+    days = trading_days(date(2026, 6, 26), 12)
+    bars = generate_bars(SYMBOLS, days, seed=5, trend_prob=1.0)
+    everything = feed(MarketAligned(StrategyConfig(), {"use_ema": False}), bars)
+    assert everything
+    # Rebuild the benchmark's VWAP side at each signal and check agreement.
+    states = {}
+    by_ts = {}
+    for b in bars:
+        by_ts.setdefault(b.ts, []).append(b)
+    sides = {}
+    for ts in sorted(by_ts):
+        for b in by_ts[ts]:
+            st = states.setdefault(b.symbol, SymbolState(b.symbol, 5, 15))
+            if st.day != b.ts.date():
+                st.start_day(b.ts.date())
+            st.update(b)
+        spy = states["SPY"]
+        sides[ts + timedelta(minutes=5)] = LONG if spy.bars[-1].close > spy.vwap else SHORT
+    assert all(sides[s.ts] == s.side for s in everything)
+
+
+def test_only_the_rules_only_brief_allows_research_setups():
+    rules = Brief.rules_only("2026-06-01", ["AAA"])
+    assert rules.allows(signal("AAA", setup="late_momentum"))[0]
+    model = Brief.from_dict({"tickers": [{"symbol": "AAA", "bias": "both", "allowed_setups": [ANY_SETUP, "late_momentum"]}]},
+                            day="2026-06-01")
+    assert not model.allows(signal("AAA", setup="late_momentum"))[0]
+    assert not model.allows(signal("AAA", setup="orb"))[0]  # nothing valid was granted, so the name is avoided
+
+
+def test_experimental_table_loads_from_toml(tmp_path):
+    path = tmp_path / "desk.toml"
+    path.write_text('[strategy]\norb_enabled = false\n[strategy.experimental.late_momentum]\nreverse = true\n')
+    cfg = load_config(path)
+    assert cfg.strategy.experimental == {"late_momentum": {"reverse": True}}
+    assert [s.name for s in build_strategies(cfg.strategy)] == ["vwap_pullback", "late_momentum"]
+
+
+# ---- experiment gates (replay stubbed so the outcomes are exact) -----------------
+def stub_bars(n_days=40):
+    return generate_bars(["SPY"], trading_days(date(2026, 6, 26), n_days), seed=1)
+
+
+def stub_replay(design_r, holdout_r, calls):
+    def fake(base, variant, bars, *, desk=True):
+        calls.append(variant.overrides["risk"].get("max_open_positions"))
+        days = sorted({b.ts.date().isoformat() for b in bars})
+        tradable = days[base.strategy.warmup_days:]
+        out = {d: {"ret": 0.0, "trades": []} for d in days}
+        for i, d in enumerate(tradable):
+            r = (design_r if d in tradable[:-20] else holdout_r) + (0.3 if i % 2 else -0.3)
+            out[d] = {"ret": r * 0.1, "trades": [{"symbol": "SPY", "setup": "x", "side": "long", "r": r, "pnl": r * 100, "exit": "flatten"}] * 2}
+        return out
+    return fake
+
+
+def experiment(tmp_path, monkeypatch, design_r, holdout_r, **kw):
+    calls = []
+    monkeypatch.setattr(experiments, "replay", stub_replay(design_r, holdout_r, calls))
+    row = run_experiment(stub_bars(), tmp_path, strategy=kw.pop("strategy", "late_momentum"), hypothesis="test",
+                         now=datetime(2026, 6, 26, 17, 0, tzinfo=ET), **kw)
+    return row, calls
+
+
+def test_design_failure_never_reads_the_holdout(tmp_path, monkeypatch):
+    row, calls = experiment(tmp_path, monkeypatch, design_r=-0.2, holdout_r=5.0)
+    assert row["verdict"].startswith("rejected on design") and row["holdout"] is None and row["track"] is None
+    assert calls == [10]  # only the every-signal replay ran; no hard-limits replay, no track
+    assert not (tmp_path / "tracks.json").exists() and len(read_jsonl(tmp_path / "experiments.jsonl")) == 1
+
+
+def test_holdout_failure_is_logged_and_not_promoted(tmp_path, monkeypatch):
+    row, _ = experiment(tmp_path, monkeypatch, design_r=0.4, holdout_r=-0.1)
+    assert row["verdict"].startswith("failed holdout") and row["holdout"]["avg_r"] < 0 and row["track"] is None
+
+
+def test_passing_both_gates_registers_a_track_and_repeats_are_not_rerun(tmp_path, monkeypatch):
+    row, calls = experiment(tmp_path, monkeypatch, design_r=0.4, holdout_r=0.2, params={"reverse": True})
+    assert row["track"] == "late_momentum-E001" and calls == [10, None]
+    tracks = json.loads((tmp_path / "tracks.json").read_text())
+    assert tracks[0]["overrides"] == spec_overrides("late_momentum", {"reverse": True})
+    again, calls2 = experiment(tmp_path, monkeypatch, design_r=-9, holdout_r=-9, params={"reverse": True})
+    assert again.get("duplicate") and again["id"] == "E001" and calls2 == []
+    other, _ = experiment(tmp_path, monkeypatch, design_r=-1, holdout_r=0, params={"reverse": False})
+    assert other["id"] == "E002" and len(read_jsonl(tmp_path / "experiments.jsonl")) == 2
+    summary = research_summary(tmp_path)
+    assert summary["experiments"] == 2 and summary["holdout_looks"] == 1 and summary["promoted"] == 1
+    text = "\n".join(render_research(summary))
+    assert "late_momentum-E001" in text and "not looked at" in text
+
+
+def test_tracks_are_scored_only_on_sessions_after_registration(tmp_path):
+    days = trading_days(date(2026, 6, 26), 12)
+    bars = generate_bars(SYMBOLS, days, seed=4, trend_prob=1.0)
+    registered = datetime(days[-3].year, days[-3].month, days[-3].day, 17, 0, tzinfo=ET)
+    experiments.register_track(tmp_path, "E001", "pdh_break", {}, spec_overrides("pdh_break", {}), "test", registered)
+    base = Config(symbols=SYMBOLS)
+    rows = score_tracks(bars, tmp_path, base=base, now=datetime(2026, 6, 26, 17, 0, tzinfo=ET))
+    assert [r["day"] for r in rows] == [days[-2].isoformat(), days[-1].isoformat()]
+    assert score_tracks(bars, tmp_path, base=base, now=datetime(2026, 6, 26, 18, 0, tzinfo=ET)) == []
+    assert len(read_jsonl(tmp_path / "tracks_ledger.jsonl")) == 2
+
+
+def test_retired_tracks_stop_being_scored_but_keep_their_rows(tmp_path):
+    days = trading_days(date(2026, 6, 26), 12)
+    bars = generate_bars(SYMBOLS, days, seed=4, trend_prob=1.0)
+    registered = datetime(days[-3].year, days[-3].month, days[-3].day, 17, 0, tzinfo=ET)
+    track = experiments.register_track(tmp_path, "E001", "pdh_break", {}, spec_overrides("pdh_break", {}), "test", registered)
+    base = Config(symbols=SYMBOLS)
+    upto = [b for b in bars if b.ts.date() <= days[-2]]
+    assert len(score_tracks(upto, tmp_path, base=base, now=registered)) == 1
+    experiments.retire_track(tmp_path, track, "forward record negative", datetime(2026, 6, 25, 18, 0, tzinfo=ET))
+    assert score_tracks(bars, tmp_path, base=base, now=registered) == []
+    assert len(read_jsonl(tmp_path / "tracks_ledger.jsonl")) == 1
+    with pytest.raises(ValueError, match="no track named"):
+        experiments.retire_track(tmp_path, "nope", "x", registered)

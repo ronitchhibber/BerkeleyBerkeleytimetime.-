@@ -4,7 +4,7 @@ Six Grok Bot templates for a day-trading research desk, plus a Python bot that t
 
 It lives in its own folder and shares nothing with the Berkeleytime app in the rest of this repository.
 
-**Status, plainly.** The bot runs end to end offline and has 144 passing tests. It has been replayed over recent real 5-minute bars with simulated fills (see Part 3 and `lab/REPORT.md`); it has not been run against the xAI API or an Alpaca account. The strategies are standard textbook setups, and on the real sessions tested so far their results are not distinguishable from chance. Treat it as a paper-trading system until your own results say otherwise. Nothing here is financial advice.
+**Status, plainly.** The bot runs end to end offline and has 162 passing tests. It has been replayed over recent real 5-minute bars with simulated fills (see Part 3 and `lab/REPORT.md`); it has not been run against the xAI API or an Alpaca account. The strategies are standard textbook setups, and on the real sessions tested so far their results are not distinguishable from chance. Treat it as a paper-trading system until your own results say otherwise. Nothing here is financial advice.
 
 ## Quick start (no keys needed)
 
@@ -141,6 +141,22 @@ How to read it:
 
 The lab does not send orders and does not change what `desk run` trades; `lab/champion.json` is a record, not a live config.
 
+### New strategies: test, hold data back, forward-test the survivors
+
+```bash
+python -m desk experiment --list
+python -m desk experiment late_momentum --params '{"reverse": true}' --hypothesis "why this should work"
+python -m desk experiment --retire late_momentum-E009 --reason "forward record negative"
+```
+
+Research strategies live in `desk/playbook.py` and are switched on with `strategy.experimental`. One experiment is one strategy, one set of parameters and a written hypothesis:
+
+1. **Design window** (all but the latest 20 sessions). The idea is replayed with every signal taken, so the result measures the signals and not which three positions were open. Gate: at least 20 trades, positive average R, and a day-level t of at least 1.
+2. **Held-back sessions.** Read only if the design gate is cleared. Gate: at least 8 trades and positive average R.
+3. **Forward test.** A survivor becomes a track in `lab/tracks.json`. Every `desk lab` run trades each active track under the default hard limits over sessions that opened after it was registered, and appends to `lab/tracks_ledger.jsonl`.
+
+Every experiment is appended to `lab/experiments.jsonl`, pass or fail, and shown in the report, so the number of ideas tried stays visible. Both gates are deliberately easy to clear: about half of worthless ideas that reach the holdout will pass it by chance, and repeated looks at the same 20 sessions wear the holdout out. Promotion means "worth watching", and only the forward rows are evidence.
+
 ## Things to know before trusting it
 
 - **Unverified integrations.** The Alpaca and xAI clients are tested against request and response shapes taken from their documentation, not the live services. Run `desk doctor`, then shadow mode, before anything else. `XAI_MODEL` defaults to `grok-4.7`, taken from xAI's documentation examples; confirm it with `desk doctor`.
@@ -171,9 +187,11 @@ desk/
   llm/                mock.py, xai.py, anthropic_client.py
   journal.py          trade and decision logs, statistics, reports
   lab.py              replay on real sessions, forward-test ledger, nightly re-tune
+  playbook.py         research strategies under test (not part of the default desk)
+  experiments.py      experiment gates, experiment log, forward-test tracks
   cli.py              the commands above
 lab/                  forward-test ledger, locked settings and the latest report (written by `desk lab`)
-tests/                144 tests
+tests/                162 tests
 ```
 
 Each run writes `trades.jsonl`, `decisions.jsonl` (every signal with the stage and reason it was accepted or turned down), `equity.jsonl` and `report.md` under `runs/`. The seats' outputs and the Desk Lead's accumulated lessons go under `workspace/`.

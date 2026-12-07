@@ -1,6 +1,6 @@
 # Trading lab report
 
-Generated 2026-12-07T16:39:45-05:00. Data: Yahoo Finance 5-minute bars, sessions 2026-09-14 to 2026-12-07. Simulated fills on real 5-minute bars; no orders were sent anywhere.
+Generated 2026-12-07T16:39:45-05:00. Data: CSV data/yahoo_5m.csv, sessions 2026-09-14 to 2026-12-07. Simulated fills on real 5-minute bars; no orders were sent anywhere.
 
 ## Where things stand
 
@@ -75,3 +75,33 @@ Top and bottom of the tuning window:
 | 2026-12-07 | walkforward | `orb-both-3R-or30` | +0.00% | 0 | 0 | -0.13% |
 
 `forward` rows are the real test. `walkforward` rows were reconstructed after the fact under the same rule (settings chosen only from earlier sessions), so they are fair but not pre-registered.
+
+## Strategy research
+
+12 ideas tested so far; 2 cleared the design gate and had the held-back sessions looked at; 2 were promoted to the forward test. With 12 tries, expect the luckiest no-edge idea to score about t = 2.2 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
+
+### Forward test of promoted strategies
+
+| Track | Registered | Sessions | Return | t | Trades | Avg R forward | Avg R design | Avg R holdout |
+|---|---|---|---|---|---|---|---|---|
+| `late_momentum-E009` | 2026-12-07 | 0 | +0.00% | +0.00 | 0 | n/a | +0.089 | +0.055 |
+| `late_momentum-E012` | 2026-12-07 | 0 | +0.00% | +0.00 | 0 | n/a | +0.067 | +0.106 |
+
+Each track trades its own simulated account under the default hard limits, from the first session after it was registered.
+
+### Experiment log
+
+| # | Strategy | Parameters | Design: trades, avg R, t | Holdout: trades, avg R | Verdict |
+|---|---|---|---|---|---|
+| E001 | late_momentum | defaults | 334, -0.244, -5.44 | not looked at | rejected on design: avg -0.244R, t -5.44 (need > 0 and t >= 1.0) |
+| E002 | noise_band | defaults | 217, -0.073, -0.47 | not looked at | rejected on design: avg -0.073R, t -0.47 (need > 0 and t >= 1.0) |
+| E003 | vwap_fade | defaults; risk: min_reward_risk=1.0 | 185, -0.246, -2.23 | not looked at | rejected on design: avg -0.246R, t -2.23 (need > 0 and t >= 1.0) |
+| E004 | orb_fade | defaults; risk: min_reward_risk=1.0 | 183, -0.008, -0.08 | not looked at | rejected on design: avg -0.008R, t -0.08 (need > 0 and t >= 1.0) |
+| E005 | gap_fade | defaults; risk: min_reward_risk=1.0 | 40, +0.187, +0.87 | not looked at | rejected on design: avg +0.187R, t +0.87 (need > 0 and t >= 1.0) |
+| E006 | rel_strength | defaults | 67, -0.084, -0.54 | not looked at | rejected on design: avg -0.084R, t -0.54 (need > 0 and t >= 1.0) |
+| E007 | pdh_break | defaults | 20, -0.016, -0.08 | not looked at | rejected on design: avg -0.016R, t -0.08 (need > 0 and t >= 1.0) |
+| E008 | market_aligned | defaults | 432, -0.071, -0.71 | not looked at | rejected on design: avg -0.071R, t -0.71 (need > 0 and t >= 1.0) |
+| E009 | late_momentum | reverse=True | 334, +0.089, +1.62 | 184, +0.055 | promoted to forward test as late_momentum-E009 |
+| E010 | late_momentum | reverse=True, at=10:00, stop_datr=0.5 | 334, -0.113, -1.39 | not looked at | rejected on design: avg -0.113R, t -1.39 (need > 0 and t >= 1.0) |
+| E011 | gap_fade | min_gap_pct=0.5; risk: min_reward_risk=1.0 | 45, +0.045, +0.22 | not looked at | rejected on design: avg +0.045R, t +0.22 (need > 0 and t >= 1.0) |
+| E012 | late_momentum | reverse=True, basis=day | 333, +0.067, +1.24 | 182, +0.106 | promoted to forward test as late_momentum-E012 |

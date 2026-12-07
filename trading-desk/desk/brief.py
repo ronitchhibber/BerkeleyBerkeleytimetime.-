@@ -10,6 +10,9 @@ from .models import LONG, SHORT, Signal
 from .strategies import SETUPS
 
 BIASES = ("long", "short", "both", "avoid")
+# Only the code-built rules-only brief uses this; briefs parsed from model output are
+# filtered to SETUPS, so a model cannot grant itself every setup.
+ANY_SETUP = "*"
 
 
 def clamp(value, lo: float, hi: float, default: float) -> float:
@@ -62,7 +65,7 @@ class Brief:
         return cls(
             day=day,
             summary=note or "No research input; deterministic setups only.",
-            tickers={s: TickerCall(symbol=s) for s in symbols},
+            tickers={s: TickerCall(symbol=s, allowed_setups=(ANY_SETUP,)) for s in symbols},
             source="rules-only",
         )
 
@@ -119,7 +122,7 @@ class Brief:
             return False, 0.0, "not on the desk watchlist"
         if call.bias == "avoid" or call.size_multiplier <= 0:
             return False, 0.0, "desk says avoid"
-        if signal.setup not in call.allowed_setups:
+        if ANY_SETUP not in call.allowed_setups and signal.setup not in call.allowed_setups:
             return False, 0.0, f"setup {signal.setup} not allowed by the desk"
         if call.bias == "long" and signal.side != LONG:
             return False, 0.0, "against desk bias (long only)"

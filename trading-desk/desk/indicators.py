@@ -86,6 +86,7 @@ class SymbolState:
         self.or_bars = max(1, or_minutes // tf_minutes)
         self.daily: deque[DayStat] = deque(maxlen=30)
         self._vol_profiles: deque[list[float]] = deque(maxlen=10)
+        self._move_profiles: deque[list[float]] = deque(maxlen=14)
         self.atr: float | None = None
         self.day: date | None = None
         self._reset_session()
@@ -124,6 +125,8 @@ class SymbolState:
             )
         )
         self._vol_profiles.append(list(self._cum_vols))
+        day_open = self.bars[0].open
+        self._move_profiles.append([abs(b.close / day_open - 1.0) for b in self.bars] if day_open > 0 else [])
         self._reset_session()
         self.day = None
 
@@ -187,6 +190,11 @@ class SymbolState:
         if len(prior) < 3:
             return None
         return self._cum_vols[idx] / fmean(prior)
+
+    def noise(self, idx: int, min_days: int = 5) -> float | None:
+        """Average absolute move from the open at bar `idx`, over prior sessions."""
+        prior = [p[idx] for p in self._move_profiles if len(p) > idx]
+        return fmean(prior) if len(prior) >= min_days else None
 
     def avg_bar_volume(self, exclude_last: bool = True) -> float | None:
         bars = self.bars[:-1] if exclude_last else self.bars

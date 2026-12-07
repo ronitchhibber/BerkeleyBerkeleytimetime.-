@@ -215,6 +215,50 @@ def cmd_lab(args) -> int:
     return 0
 
 
+def cmd_experiment(args) -> int:
+    """Test one research strategy: design window, then the held-back sessions if it passes."""
+    from .data.yahoo import complete_sessions, fetch_bars
+    from .experiments import run_experiment
+    from .playbook import REGISTRY
+
+    cfg = _config(args)
+    if args.list:
+        for name, cls in sorted(REGISTRY.items()):
+            _say(f"{name}: {' '.join((cls.__doc__ or '').split())}")
+            _say(f"   defaults: {json.dumps(cls.DEFAULTS)}")
+        return 0
+    if args.retire:
+        from .experiments import retire_track
+
+        retire_track(Path(args.lab_dir), args.retire, args.reason or "retired by hand", datetime.now(ET))
+        _say(f"retired {args.retire}; its forward rows stay in the ledger")
+        return 0
+    if not args.strategy or not args.hypothesis:
+        raise SystemExit("give a strategy name and --hypothesis TEXT (or --list)")
+    now = datetime.now(ET)
+    cache = Path(args.csv or Path("data") / "yahoo_5m.csv")
+    if args.csv or (cache.exists() and not args.refresh):
+        bars = read_csv(cache)
+    else:
+        bars = fetch_bars(cfg.symbols, tf_minutes=cfg.strategy.timeframe_minutes)
+        write_csv(cache, bars)
+    bars = complete_sessions(bars, now=now)
+    row = run_experiment(
+        bars, Path(args.lab_dir), strategy=args.strategy, params=json.loads(args.params or "{}"),
+        risk=json.loads(args.risk or "{}"), core=args.core, hypothesis=args.hypothesis, base=cfg, now=now,
+    )
+    d, h = row["design"], row.get("holdout")
+    _say(f"{row['id']} {row['strategy']} {json.dumps(row['params'])}" + ("  (already tested on this data; first result stands)" if row.get("duplicate") else ""))
+    _say(f"  design  {row['design_window'][0]}..{row['design_window'][1]}: {d['trades']} trades, win {d['win_rate'] * 100:.0f}%, "
+         f"avg {d['avg_r']:+.3f}R, total {d['total_r']:+.1f}R, t {d['day_t']:+.2f}, by side {json.dumps(d['by_side'])}")
+    if h:
+        ht = row["holdout_traded"]
+        _say(f"  holdout {row['holdout_window'][0]}..{row['holdout_window'][1]}: {h['trades']} trades, win {h['win_rate'] * 100:.0f}%, "
+             f"avg {h['avg_r']:+.3f}R, t {h['day_t']:+.2f}; under the hard limits {ht['return_pct']:+.2f}% on {ht['trades']} trades")
+    _say(f"  verdict: {row['verdict']}")
+    return 0
+
+
 def _trading_broker(mode: str, confirm_live: bool):
     from .broker.alpaca import AlpacaBroker, require_live_opt_in
 
@@ -409,6 +453,21 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--window", type=int, default=30, help="sessions covered by the report")
     p.add_argument("--workers", type=int, default=0)
     p.set_defaults(func=cmd_lab)
+
+    p = sub.add_parser("experiment", help="test one research strategy; promote it to the forward test if it passes")
+    common(p, llm=False)
+    p.add_argument("strategy", nargs="?", help="name from desk/playbook.py (see --list)")
+    p.add_argument("--list", action="store_true", help="list research strategies and their parameters")
+    p.add_argument("--params", help="JSON object of strategy parameters")
+    p.add_argument("--risk", help="JSON object of risk overrides this idea needs, e.g. '{\"min_reward_risk\": 1.0}'")
+    p.add_argument("--core", action="store_true", help="keep the two default setups on alongside it")
+    p.add_argument("--hypothesis", help="one sentence: why this should work")
+    p.add_argument("--retire", metavar="TRACK", help="stop forward-testing a promoted track")
+    p.add_argument("--reason", help="why the track is being retired")
+    p.add_argument("--csv", help="bar file to test on (default: the cached Yahoo download)")
+    p.add_argument("--refresh", action="store_true", help="download fresh bars first")
+    p.add_argument("--lab-dir", default="lab")
+    p.set_defaults(func=cmd_experiment)
 
     p = sub.add_parser("run", help="trade one live session")
     common(p)

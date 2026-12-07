@@ -62,6 +62,8 @@ class Engine:
         self.tf = cfg.strategy.timeframe_minutes
         self.strategies = build_strategies(cfg.strategy)
         self.states: dict[str, SymbolState] = {}
+        for strategy in self.strategies:
+            strategy.states = self.states  # cross-symbol context (benchmark trend, ranking)
         self.day: date | None = None
         self.brief: Brief | None = None
         self.days: list[DaySummary] = []

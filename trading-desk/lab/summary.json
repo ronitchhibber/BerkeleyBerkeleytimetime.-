@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-07T16:39:45-05:00",
-  "source": "Yahoo Finance 5-minute bars",
+  "source": "CSV data/yahoo_5m.csv",
   "sessions": {
     "first": "2026-09-14",
     "last": "2026-12-07",
@@ -547,20 +547,7 @@
     "expectancy_r": 0.0,
     "baseline_return_pct": 0.0
   },
-  "new_rows": [
-    {
-      "day": "2026-12-07",
-      "kind": "walkforward",
-      "variant": "orb-both-3R-or30",
-      "label": "ORB only, long and short, 3R target, 30-min opening range",
-      "train_score": 1.32,
-      "return_pct": 0.0,
-      "trades": 0,
-      "wins": 0,
-      "r_sum": 0,
-      "baseline_return_pct": -0.1286
-    }
-  ],
+  "new_rows": [],
   "ledger_tail": [
     {
       "day": "2026-11-16",
@@ -743,5 +730,761 @@
       "baseline_return_pct": -0.1286
     }
   ],
-  "ledger_days": 35
+  "ledger_days": 35,
+  "research": {
+    "experiments": 12,
+    "holdout_looks": 2,
+    "promoted": 2,
+    "noise_bar_t": 2.2,
+    "tracks": [
+      {
+        "id": "late_momentum-E009",
+        "status": "active",
+        "registered_at": "2026-12-07T16:47:57-05:00",
+        "hypothesis": "Found in E001: over the design window the last half hour gave back the morning's direction (day-level t -5.4). If that is a regime effect (dealers long gamma) and not luck, fading the morning direction at 15:30 keeps working on the held-back sessions.",
+        "forward_sessions": 0,
+        "forward_return_pct": 0.0,
+        "forward_t": 0.0,
+        "forward_trades": 0,
+        "forward_avg_r": 0.0,
+        "design_avg_r": 0.089,
+        "holdout_avg_r": 0.055
+      },
+      {
+        "id": "late_momentum-E012",
+        "status": "active",
+        "registered_at": "2026-12-07T16:49:06-05:00",
+        "hypothesis": "If E009 is hedging flow (dealers long gamma lean against the day's move), the whole day's move from the prior close should be a better thing to fade at 15:30 than the first half hour alone.",
+        "forward_sessions": 0,
+        "forward_return_pct": 0.0,
+        "forward_t": 0.0,
+        "forward_trades": 0,
+        "forward_avg_r": 0.0,
+        "design_avg_r": 0.067,
+        "holdout_avg_r": 0.106
+      }
+    ],
+    "log": [
+      {
+        "id": "E001",
+        "at": "2026-12-07T16:46:44-05:00",
+        "strategy": "late_momentum",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "late_momentum": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "The first half hour's direction (from the prior close) persists into the last half hour (Gao et al. 2018).",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 334,
+          "win_rate": 0.278,
+          "avg_r": -0.244,
+          "total_r": -81.55,
+          "day_t": -5.44,
+          "trade_t": -9.66,
+          "by_side": {
+            "long": {
+              "trades": 171,
+              "avg_r": -0.324
+            },
+            "short": {
+              "trades": 163,
+              "avg_r": -0.16
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.244R, t -5.44 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E002",
+        "at": "2026-12-07T16:46:45-05:00",
+        "strategy": "noise_band",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "noise_band": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "A move from the open larger than the usual move by that time of day marks a trend day; ride it to the close (Zarattini et al. 2024).",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 217,
+          "win_rate": 0.295,
+          "avg_r": -0.073,
+          "total_r": -15.76,
+          "day_t": -0.47,
+          "trade_t": -0.62,
+          "by_side": {
+            "long": {
+              "trades": 110,
+              "avg_r": -0.362
+            },
+            "short": {
+              "trades": 107,
+              "avg_r": 0.225
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.073R, t -0.47 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E003",
+        "at": "2026-12-07T16:46:45-05:00",
+        "strategy": "vwap_fade",
+        "params": {},
+        "risk": {
+          "min_reward_risk": 1.0
+        },
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "vwap_fade": {}
+            }
+          },
+          "risk": {
+            "min_reward_risk": 1.0
+          }
+        },
+        "hypothesis": "Large-cap moves stretched 0.4 daily ATRs from VWAP revert to it once a bar turns.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 185,
+          "win_rate": 0.308,
+          "avg_r": -0.246,
+          "total_r": -45.53,
+          "day_t": -2.23,
+          "trade_t": -2.86,
+          "by_side": {
+            "long": {
+              "trades": 94,
+              "avg_r": -0.468
+            },
+            "short": {
+              "trades": 91,
+              "avg_r": -0.017
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.246R, t -2.23 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E004",
+        "at": "2026-12-07T16:46:46-05:00",
+        "strategy": "orb_fade",
+        "params": {},
+        "risk": {
+          "min_reward_risk": 1.0
+        },
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "orb_fade": {}
+            }
+          },
+          "risk": {
+            "min_reward_risk": 1.0
+          }
+        },
+        "hypothesis": "Opening-range breakouts that fall back inside within 30 minutes travel to the other side of the range.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 183,
+          "win_rate": 0.35,
+          "avg_r": -0.008,
+          "total_r": -1.55,
+          "day_t": -0.08,
+          "trade_t": -0.07,
+          "by_side": {
+            "long": {
+              "trades": 89,
+              "avg_r": -0.07
+            },
+            "short": {
+              "trades": 94,
+              "avg_r": 0.05
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.008R, t -0.08 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E005",
+        "at": "2026-12-07T16:46:46-05:00",
+        "strategy": "gap_fade",
+        "params": {},
+        "risk": {
+          "min_reward_risk": 1.0
+        },
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "gap_fade": {}
+            }
+          },
+          "risk": {
+            "min_reward_risk": 1.0
+          }
+        },
+        "hypothesis": "Gaps of 0.75%+ that are below/above their open after 15 minutes go on to fill.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 40,
+          "win_rate": 0.475,
+          "avg_r": 0.187,
+          "total_r": 7.47,
+          "day_t": 0.87,
+          "trade_t": 0.88,
+          "by_side": {
+            "long": {
+              "trades": 25,
+              "avg_r": 0.041
+            },
+            "short": {
+              "trades": 15,
+              "avg_r": 0.43
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg +0.187R, t +0.87 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E006",
+        "at": "2026-12-07T16:46:47-05:00",
+        "strategy": "rel_strength",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "rel_strength": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "Names outrunning SPY by 10:30 keep outrunning it into the close when SPY is on the same side of VWAP.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 67,
+          "win_rate": 0.388,
+          "avg_r": -0.084,
+          "total_r": -5.62,
+          "day_t": -0.54,
+          "trade_t": -0.61,
+          "by_side": {
+            "long": {
+              "trades": 34,
+              "avg_r": -0.177
+            },
+            "short": {
+              "trades": 33,
+              "avg_r": 0.012
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.084R, t -0.54 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E007",
+        "at": "2026-12-07T16:46:47-05:00",
+        "strategy": "pdh_break",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "pdh_break": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "A close through yesterday's high/low on volume continues for 2R before reversing.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 20,
+          "win_rate": 0.4,
+          "avg_r": -0.016,
+          "total_r": -0.32,
+          "day_t": -0.08,
+          "trade_t": -0.05,
+          "by_side": {
+            "long": {
+              "trades": 10,
+              "avg_r": -0.059
+            },
+            "short": {
+              "trades": 10,
+              "avg_r": 0.027
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.016R, t -0.08 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E008",
+        "at": "2026-12-07T16:46:48-05:00",
+        "strategy": "market_aligned",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "market_aligned": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "The two core setups only work with the market: taking them only in SPY's trend direction removes the losers.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 432,
+          "win_rate": 0.387,
+          "avg_r": -0.071,
+          "total_r": -30.86,
+          "day_t": -0.71,
+          "trade_t": -1.19,
+          "by_side": {
+            "long": {
+              "trades": 220,
+              "avg_r": -0.16
+            },
+            "short": {
+              "trades": 212,
+              "avg_r": 0.02
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.071R, t -0.71 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E009",
+        "at": "2026-12-07T16:47:57-05:00",
+        "strategy": "late_momentum",
+        "params": {
+          "reverse": true
+        },
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "late_momentum": {
+                "reverse": true
+              }
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "Found in E001: over the design window the last half hour gave back the morning's direction (day-level t -5.4). If that is a regime effect (dealers long gamma) and not luck, fading the morning direction at 15:30 keeps working on the held-back sessions.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 334,
+          "win_rate": 0.569,
+          "avg_r": 0.089,
+          "total_r": 29.79,
+          "day_t": 1.62,
+          "trade_t": 2.99,
+          "by_side": {
+            "long": {
+              "trades": 163,
+              "avg_r": -0.004
+            },
+            "short": {
+              "trades": 171,
+              "avg_r": 0.178
+            }
+          }
+        },
+        "holdout": {
+          "sessions": 20,
+          "trades": 184,
+          "win_rate": 0.609,
+          "avg_r": 0.055,
+          "total_r": 10.09,
+          "day_t": 1.0,
+          "trade_t": 1.7,
+          "by_side": {
+            "long": {
+              "trades": 90,
+              "avg_r": 0.137
+            },
+            "short": {
+              "trades": 94,
+              "avg_r": -0.024
+            }
+          }
+        },
+        "holdout_traded": {
+          "sessions": 20,
+          "return_pct": 0.103,
+          "t": 0.1,
+          "range_5_95": [
+            -1.82,
+            1.9
+          ],
+          "trades": 57,
+          "avg_r": -0.035,
+          "worst_day_pct": -0.57
+        },
+        "verdict": "promoted to forward test as late_momentum-E009",
+        "track": "late_momentum-E009",
+        "design_traded": {
+          "sessions": 35,
+          "return_pct": 1.166,
+          "t": 1.12,
+          "range_5_95": [
+            -0.52,
+            2.88
+          ],
+          "trades": 105,
+          "avg_r": 0.048,
+          "worst_day_pct": -0.3
+        }
+      },
+      {
+        "id": "E010",
+        "at": "2026-12-07T16:47:58-05:00",
+        "strategy": "late_momentum",
+        "params": {
+          "reverse": true,
+          "at": "10:00",
+          "stop_datr": 0.5
+        },
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "late_momentum": {
+                "reverse": true,
+                "at": "10:00",
+                "stop_datr": 0.5
+              }
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "If the morning's direction is given back, it may happen over the whole day and not only at the end: fade the first half hour at 10:00 and hold to the close.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 334,
+          "win_rate": 0.425,
+          "avg_r": -0.113,
+          "total_r": -37.64,
+          "day_t": -1.39,
+          "trade_t": -2.23,
+          "by_side": {
+            "long": {
+              "trades": 163,
+              "avg_r": -0.192
+            },
+            "short": {
+              "trades": 171,
+              "avg_r": -0.037
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.113R, t -1.39 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E011",
+        "at": "2026-12-07T16:47:58-05:00",
+        "strategy": "gap_fade",
+        "params": {
+          "min_gap_pct": 0.5
+        },
+        "risk": {
+          "min_reward_risk": 1.0
+        },
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "gap_fade": {
+                "min_gap_pct": 0.5
+              }
+            }
+          },
+          "risk": {
+            "min_reward_risk": 1.0
+          }
+        },
+        "hypothesis": "E005 was positive but thin (40 trades). Smaller gaps fill more often and give more trades; a 0.5% threshold should keep the edge with a larger sample.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 45,
+          "win_rate": 0.422,
+          "avg_r": 0.045,
+          "total_r": 2.04,
+          "day_t": 0.22,
+          "trade_t": 0.23,
+          "by_side": {
+            "long": {
+              "trades": 27,
+              "avg_r": -0.042
+            },
+            "short": {
+              "trades": 18,
+              "avg_r": 0.176
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg +0.045R, t +0.22 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E012",
+        "at": "2026-12-07T16:49:06-05:00",
+        "strategy": "late_momentum",
+        "params": {
+          "reverse": true,
+          "basis": "day"
+        },
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "late_momentum": {
+                "reverse": true,
+                "basis": "day"
+              }
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "If E009 is hedging flow (dealers long gamma lean against the day's move), the whole day's move from the prior close should be a better thing to fade at 15:30 than the first half hour alone.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 333,
+          "win_rate": 0.529,
+          "avg_r": 0.067,
+          "total_r": 22.15,
+          "day_t": 1.24,
+          "trade_t": 2.15,
+          "by_side": {
+            "long": {
+              "trades": 162,
+              "avg_r": -0.016
+            },
+            "short": {
+              "trades": 171,
+              "avg_r": 0.144
+            }
+          }
+        },
+        "holdout": {
+          "sessions": 20,
+          "trades": 182,
+          "win_rate": 0.643,
+          "avg_r": 0.106,
+          "total_r": 19.35,
+          "day_t": 1.67,
+          "trade_t": 3.1,
+          "by_side": {
+            "long": {
+              "trades": 110,
+              "avg_r": 0.146
+            },
+            "short": {
+              "trades": 72,
+              "avg_r": 0.045
+            }
+          }
+        },
+        "holdout_traded": {
+          "sessions": 20,
+          "return_pct": 1.559,
+          "t": 1.44,
+          "range_5_95": [
+            -0.21,
+            3.32
+          ],
+          "trades": 57,
+          "avg_r": 0.057,
+          "worst_day_pct": -0.51
+        },
+        "verdict": "promoted to forward test as late_momentum-E012",
+        "track": "late_momentum-E012",
+        "design_traded": {
+          "sessions": 35,
+          "return_pct": 0.724,
+          "t": 0.68,
+          "range_5_95": [
+            -0.96,
+            2.5
+          ],
+          "trades": 105,
+          "avg_r": 0.039,
+          "worst_day_pct": -0.3
+        }
+      }
+    ]
+  }
 }

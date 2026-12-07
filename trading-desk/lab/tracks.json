@@ -1,0 +1,50 @@
+[
+  {
+    "id": "late_momentum-E009",
+    "experiment": "E009",
+    "strategy": "late_momentum",
+    "params": {
+      "reverse": true
+    },
+    "overrides": {
+      "strategy": {
+        "orb_enabled": false,
+        "vwap_enabled": false,
+        "experimental": {
+          "late_momentum": {
+            "reverse": true
+          }
+        }
+      },
+      "risk": {}
+    },
+    "hypothesis": "Found in E001: over the design window the last half hour gave back the morning's direction (day-level t -5.4). If that is a regime effect (dealers long gamma) and not luck, fading the morning direction at 15:30 keeps working on the held-back sessions.",
+    "registered_at": "2026-12-07T16:47:57-05:00",
+    "status": "active"
+  },
+  {
+    "id": "late_momentum-E012",
+    "experiment": "E012",
+    "strategy": "late_momentum",
+    "params": {
+      "reverse": true,
+      "basis": "day"
+    },
+    "overrides": {
+      "strategy": {
+        "orb_enabled": false,
+        "vwap_enabled": false,
+        "experimental": {
+          "late_momentum": {
+            "reverse": true,
+            "basis": "day"
+          }
+        }
+      },
+      "risk": {}
+    },
+    "hypothesis": "If E009 is hedging flow (dealers long gamma lean against the day's move), the whole day's move from the prior close should be a better thing to fade at 15:30 than the first half hour alone.",
+    "registered_at": "2026-12-07T16:49:06-05:00",
+    "status": "active"
+  }
+]

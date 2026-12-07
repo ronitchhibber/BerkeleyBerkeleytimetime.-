@@ -181,6 +181,13 @@ def build_strategies(cfg: StrategyConfig) -> list:
         out.append(OpeningRangeBreakout(cfg))
     if cfg.vwap_enabled:
         out.append(VwapPullback(cfg))
+    if cfg.experimental:
+        from .playbook import REGISTRY
+
+        for name, params in cfg.experimental.items():
+            if name not in REGISTRY:
+                raise ValueError(f"unknown experimental strategy '{name}'. Known: {', '.join(sorted(REGISTRY))}")
+            out.append(REGISTRY[name](cfg, params))
     return out
 
 

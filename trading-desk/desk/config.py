@@ -60,6 +60,9 @@ class StrategyConfig:
     # Stop distance clamps, in multiples of intraday ATR
     min_stop_atr: float = 0.75
     max_stop_atr: float = 2.5
+    # Research-only strategies from desk/playbook.py: {name: {param: value}}.
+    # They run in the lab; the research seats only know the two setups above.
+    experimental: dict = field(default_factory=dict)
 
 
 @dataclass
@@ -124,6 +127,10 @@ def _apply(obj, data: dict, path: str = "") -> None:
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise ValueError(f"{path}{key} must be a number")
             setattr(obj, key, type(current)(value))
+        elif isinstance(current, dict):
+            if not isinstance(value, dict):
+                raise ValueError(f"{path}{key} must be a table")
+            setattr(obj, key, value)
         elif isinstance(current, list):
             if not isinstance(value, list):
                 raise ValueError(f"{path}{key} must be a list")
