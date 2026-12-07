@@ -1,0 +1,151 @@
+# Trading desk
+
+Six Grok Bot templates for a day-trading research desk, plus a Python bot that trades from the desk's morning brief under hard, code-enforced risk limits.
+
+It lives in its own folder and shares nothing with the Berkeleytime app in the rest of this repository.
+
+**Status, plainly.** The bot runs end to end offline and has 111 passing tests. It has not been run against real market data, the xAI API or an Alpaca account: this was built in a sandbox with no keys and no access to those hosts. The strategies are standard textbook setups with no demonstrated edge. Treat it as a paper-trading system until your own results say otherwise. Nothing here is financial advice.
+
+## Quick start (no keys needed)
+
+Needs Python 3.11+, no packages. Run it from this folder as below, or `pip install -e .` to get a `desk` command (use `-e`: the templates are read from this source tree).
+
+```bash
+cd trading-desk
+python -m desk templates list          # the six seats, their skills and schedules
+python -m desk brief                   # run all six seats once, print the morning brief
+python -m desk backtest --days 60      # simulate 60 sessions
+python -m pytest -q                    # tests (pip install pytest)
+```
+
+With no API keys the seats run on an offline rules-only stand-in ("mock" brain) and the data is a seeded random walk. That exercises every code path, and a correct backtest on it should lose roughly its trading costs, which it does. It says nothing about real markets.
+
+## Part 1: the six Grok Bot templates
+
+`templates/` holds one file per seat plus `DESK_RULES.md`, which every seat receives.
+
+| # | Seat | Job | Hands off |
+|---|---|---|---|
+| 1 | Market Scanner | Which liquid names are in play; what kind of day it is | `01-scan.json` |
+| 2 | Catalyst Analyst | Why each name is moving, from primary sources, graded A-D | `02-catalysts.json` |
+| 3 | Sentiment Tracker | Crowd tone and crowding on X, Reddit, Stocktwits | `03-sentiment.json` |
+| 4 | Setup Analyst | Per name: allowed direction and allowed setups | `04-plans.json` |
+| 5 | Risk Manager | Approve, shrink or veto each plan and each ticket | `05-risk.json` |
+| 6 | Desk Lead | Cross-check the five files, publish the brief; review the day after the close | `brief.json`, `07-review.json` |
+
+Each template bundles what a Grok Bot template is described as holding: a job, standing instructions, memory seeds, named skills with a JSON output contract, plain-language routines (staggered 7:00-9:25 AM ET so each seat runs after the one it reads from), allowed and forbidden tools, and the shared-workspace files it reads and writes. No seat is allowed a brokerage login, and the Risk Manager's veto is final.
+
+**Install them in Grok Bot**
+
+```bash
+python -m desk templates export --out grok-bot-setup
+```
+
+That writes seven text files. For each seat, create a Bot and paste its file as the first message; it contains the job, rules, instructions, skills and routines, and asks the Bot to confirm them back. Put the symbols you allow in `desk/universe.json` in the shared workspace.
+
+**Use the same templates through the API.** The bot loads the same files and runs each seat as a model call (`XAI_API_KEY` set), feeding it bars and headlines itself. Either route ends in the same `brief.json`:
+
+- hosted desk: download the Desk Lead's `brief.json` and run `python -m desk run --brief brief.json`
+- API: `python -m desk run` runs the six seats itself after the first bar of the session
+
+The hosted Bots can browse, read filings and search X. Through the API the seats see only what the bot hands them (prices, volume, Alpaca headlines), and say "unknown" for the rest; in particular the Sentiment Tracker has no social data there.
+
+## Part 2: the day-trading bot
+
+```
+bars ─► strategies propose ─► brief filter ─► hard risk check ─► ticket gate ─► bracket order
+        (ORB, VWAP pullback)   (seat 6)        (code)             (seat 5)       (stop + target attached)
+```
+
+**Setups** (5-minute bars, long and short):
+
+- `orb`: first close outside the opening 15 minutes' range, on above-average volume, on the right side of VWAP, before 11:30.
+- `vwap_pullback`: in a trend, a pullback into VWAP / 20-EMA that closes back through the 9-EMA, 10:00-15:00.
+
+Every trade is a bracket: stop sized off the setup and intraday ATR, target at 2R, stop moved to breakeven after +1R.
+
+**Hard limits** (defaults; `desk.example.toml` lists every setting):
+
+| Limit | Default |
+|---|---|
+| Risk per trade | 0.5% of equity |
+| Max position | 25% of equity |
+| Max daily loss | 2%, then halt and flatten |
+| Trades per day / open at once | 6 / 3 |
+| Consecutive losses | 3, then done for the day |
+| Entries | 09:35-15:30 ET; flat by 15:55; nothing overnight |
+| Minimums | $5 price, $20M average daily dollar volume, 1.5 reward:risk |
+
+**What the models can and cannot do.** Model output is treated as untrusted input. A seat can veto a name, restrict direction or setups, or shrink size (multiplier clamped to 0-1). It cannot raise size, widen a stop, add a symbol, add a trade past the cap, overturn a Risk Manager veto, or trade after a halt; those are enforced in `desk/risk.py` and `desk/research.py`, with tests for a model that tries each one. If a model call fails, the desk stands down for the day (`on_failure = "rules_only"` trades the setups without research instead).
+
+**Kill switch.** Create the file `workspace/HALT` and the bot stops opening trades and flattens.
+
+### Modes
+
+| Command | Data | Orders |
+|---|---|---|
+| `desk backtest` | synthetic or CSV | simulated |
+| `desk run --mode shadow` | live (Alpaca) | simulated, nothing sent |
+| `desk run --mode paper` | live (Alpaca) | Alpaca paper account |
+| `desk run --mode live --confirm-live` | live (Alpaca) | real money |
+
+Live mode refuses to start unless `DESK_LIVE_TRADING=I_UNDERSTAND_THE_RISK` is set **and** `--confirm-live` is passed. `python -m desk flatten` cancels all orders and closes all positions at Alpaca.
+
+Suggested path: backtest on real bars, then shadow for a couple of weeks, then paper, and only then consider live with small size.
+
+```bash
+cp .env.example .env            # add keys
+python -m desk doctor           # checks templates, model access, Alpaca account
+python -m desk fetch --start 2026-09-01 --end 2026-11-28 --out data/bars.csv
+python -m desk backtest --source csv --csv data/bars.csv
+python -m desk run --mode shadow
+```
+
+`run` trades one session and exits; start it before the open from cron or a scheduler on weekdays.
+
+### Brains
+
+| `--llm` | What runs the seats | Needs |
+|---|---|---|
+| `mock` | offline rules, same JSON contracts | nothing |
+| `xai` | Grok via the xAI API | `XAI_API_KEY`; set `XAI_MODEL` to an id from `desk doctor` |
+| `anthropic` | Claude (`claude-opus-5-5`) via the Anthropic SDK | `pip install anthropic`, `ant auth login` or `ANTHROPIC_API_KEY` |
+| `auto` (default) | xai if its key is set, else anthropic, else mock | |
+
+A live session makes six model calls for the brief, one per trade ticket, and one for the close review. The Claude adapter enables server-side refusal fallbacks.
+
+Backtests use the mock brain by default on purpose: a real model asked about a past date may know what happened next, so its backtest result would be meaningless.
+
+## Things to know before trusting it
+
+- **Unverified integrations.** The Alpaca and xAI clients are tested against recorded request and response shapes, not the live services. Run `desk doctor`, then shadow mode, before anything else. `XAI_MODEL` defaults to `grok-4.7`, taken from xAI's documentation examples; confirm it with `desk doctor`.
+- **Template format.** The Notion page that prompted this could not be read from the build environment, and neither could xAI's Grok Bot docs. The seat structure follows the publicly described six-bot Grok research desk (filings, earnings, sentiment, insider, sector, synthesizer) reworked for intraday trading, and the template fields follow third-party descriptions of Grok Bot templates. Adjust the wording if the product's setup flow differs.
+- **Free data feed.** Alpaca's free IEX feed carries a small slice of market volume, so volume-based signals are noisier than on the paid SIP feed. The bot scales its liquidity floor down automatically on IEX. A CSV fetched from IEX and backtested keeps the full-volume floor, which liquid large caps still clear.
+- **Keys.** Shadow and paper modes expect Alpaca paper keys; live mode expects live keys.
+- **Fills.** The simulator fills entries at the next bar's open with 2 bps of slippage, lets a stop win any bar that touches both stop and target, and fills gap-throughs at the open. Real fills will differ, more so in fast or thin names.
+- **Partial fills and manual trades.** The bot assumes it is the only thing trading the account. If you trade the same account by hand, or an entry fills partially, its local view can drift from the broker's; the broker's statement is the record.
+- **Account rules.** Shorting needs a margin account. If your broker applies pattern-day-trader limits to your account, set `pdt_guard = true`.
+- **Holidays.** The synthetic calendar treats every weekday as a session. Live runs use Alpaca's clock, including early closes.
+
+## Layout
+
+```
+templates/            DESK_RULES.md + six seat templates (TOML front matter + markdown)
+desk/
+  templates.py        loads templates; renders Grok Bot setup messages and API prompts
+  research.py         runs the six seats, validates and clamps their output, builds the brief
+  brief.py            the brief: what the engine is allowed to trade today
+  strategies.py       ORB and VWAP-pullback signal logic
+  indicators.py       VWAP, EMA, ATR, opening range, relative volume
+  risk.py             hard limits, sizing, halts, kill switch
+  engine.py           the event loop shared by backtest, shadow, paper and live
+  live.py             real-time session loop
+  broker/             paper.py (simulator), alpaca.py (bracket orders)
+  data/               synthetic.py, csvfeed.py, alpaca.py
+  llm/                mock.py, xai.py, anthropic_client.py
+  journal.py          trade and decision logs, statistics, reports
+  cli.py              the commands above
+tests/                111 tests
+```
+
+Each run writes `trades.jsonl`, `decisions.jsonl` (every signal with the stage and reason it was accepted or turned down), `equity.jsonl` and `report.md` under `runs/`. The seats' outputs and the Desk Lead's accumulated lessons go under `workspace/`.

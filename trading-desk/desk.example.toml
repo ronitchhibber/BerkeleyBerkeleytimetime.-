@@ -1,0 +1,52 @@
+# Copy to desk.toml and edit. Every key is optional; these are the defaults.
+# Secrets never go here: put API keys in .env (see .env.example).
+
+symbols = ["SPY", "QQQ", "AAPL", "MSFT", "NVDA", "AMD", "TSLA", "META", "AMZN", "GOOGL"]
+
+[risk]                        # hard limits, enforced in code
+risk_per_trade_pct = 0.5      # % of equity lost if the stop is hit
+max_position_pct = 25.0       # % of equity as notional in one name
+max_daily_loss_pct = 2.0      # halt and flatten for the day
+max_trades_per_day = 6
+max_open_positions = 3
+max_consecutive_losses = 3    # halt for the day
+min_reward_risk = 1.5
+min_price = 5.0
+min_avg_dollar_volume = 20000000.0
+first_entry = "09:35"
+last_entry = "15:30"
+flatten_at = "15:55"
+symbol_cooldown_minutes = 30
+allow_short = true            # shorting needs a margin account at the broker
+pdt_guard = false             # block the 4th day trade in 5 sessions under the threshold
+pdt_equity_threshold = 25000.0
+
+[strategy]
+timeframe_minutes = 5
+warmup_days = 5
+orb_enabled = true
+orb_minutes = 15
+orb_volume_mult = 1.2
+orb_last_entry = "11:30"
+orb_r_multiple = 2.0
+vwap_enabled = true
+vwap_first_entry = "10:00"
+vwap_last_entry = "15:00"
+vwap_r_multiple = 2.0
+vwap_max_per_side = 2
+vwap_cooloff_bars = 6
+min_stop_atr = 0.75
+max_stop_atr = 2.5
+
+[broker]                      # simulation settings (backtest and shadow mode)
+starting_cash = 100000.0
+slippage_bps = 2.0
+commission_per_share = 0.0
+breakeven_at_r = 1.0          # move the stop to entry after +1R; 0 disables
+
+[desk]
+llm = "auto"                  # auto | mock | xai | anthropic
+watchlist_size = 8
+intraday_gate = true          # Risk Manager re-checks each ticket before it is sent
+on_failure = "stand_down"     # or "rules_only": trade the setups without research if a model call fails
+workspace = "workspace"
