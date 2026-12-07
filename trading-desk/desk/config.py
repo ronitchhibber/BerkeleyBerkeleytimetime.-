@@ -66,7 +66,9 @@ class BrokerConfig:
     starting_cash: float = 100_000.0
     slippage_bps: float = 2.0  # adverse, on market entries and stop exits
     commission_per_share: float = 0.0
-    breakeven_at_r: float = 1.0  # move stop to entry after +1R; 0 disables
+    # Simulator-only: move the stop to entry after this many R (0 = off). The Alpaca
+    # broker does not replace stops, so leave it off to keep backtests like live.
+    breakeven_at_r: float = 0.0
 
 
 @dataclass

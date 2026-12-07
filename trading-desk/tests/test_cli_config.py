@@ -86,3 +86,12 @@ def test_missing_alpaca_keys_is_a_clear_error(monkeypatch, tmp_path):
     monkeypatch.delenv("APCA_API_SECRET_KEY", raising=False)
     with pytest.raises(SystemExit, match="Alpaca keys missing"):
         main(["run", "--mode", "shadow"])
+
+
+def test_run_refuses_a_brief_for_another_day(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("APCA_API_KEY_ID", "k")
+    monkeypatch.setenv("APCA_API_SECRET_KEY", "s")
+    (tmp_path / "old.json").write_text(json.dumps({"brief": {"day": "2020-01-02", "tickers": [{"symbol": "SPY", "bias": "long"}]}}))
+    with pytest.raises(SystemExit, match="is the brief for 2020-01-02"):
+        main(["run", "--mode", "shadow", "--no-desk", "--brief", "old.json"])

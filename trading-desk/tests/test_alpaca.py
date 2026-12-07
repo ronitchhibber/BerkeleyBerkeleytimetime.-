@@ -75,20 +75,87 @@ def test_poll_tracks_fill_then_exit_from_the_bracket_leg():
     assert b.equity() == 100035.0 and b.position_count() == 0
 
 
-def test_flatten_cancels_orders_and_closes_positions():
-    t = FakeTransport([(207, []), (207, [])])
-    b = AlpacaBroker("k", "s", transport=t)
+def test_flatten_always_hits_the_venue_and_confirms_flat():
+    t = FakeTransport([(207, []), (207, []), (200, [{"symbol": "AAPL"}]), (200, [])])
+    b = AlpacaBroker("k", "s", transport=t, sleep=lambda s: None)
+    assert b.position_count() == 0  # nothing tracked locally; the DELETEs are sent anyway
     b.flatten_all(ts(15, 55), "flatten")
     assert [(c["method"], c["url"]) for c in t.calls] == [
         ("DELETE", PAPER_URL + "/v2/orders"),
         ("DELETE", PAPER_URL + "/v2/positions?cancel_orders=true"),
+        ("GET", PAPER_URL + "/v2/positions"),
+        ("GET", PAPER_URL + "/v2/positions"),
     ]
 
 
-def test_parse_ts_handles_nanoseconds_and_z():
-    assert _parse_ts(None) is None
-    parsed = _parse_ts("2026-06-01T13:30:00.123456789Z")
-    assert (parsed.hour, parsed.minute, parsed.microsecond) == (9, 30, 123456)
+def test_flatten_raises_when_the_venue_is_still_holding():
+    t = FakeTransport([(207, []), (207, [])] + [(200, [{"symbol": "TSLA"}])] * 3)
+    b = AlpacaBroker("k", "s", transport=t, sleep=lambda s: None)
+    b.untracked = {"TSLA"}
+    with pytest.raises(RuntimeError, match="still holds TSLA"):
+        b.flatten_all(ts(15, 55), "flatten", checks=3)
+    assert b.untracked == {"TSLA"}  # local state is not cleared on failure
+
+
+def test_order_post_is_never_retried_and_ambiguous_submits_are_looked_up():
+    # 503 on the POST: no retry; the venue is asked whether it has the order. It does.
+    t = FakeTransport([(503, {}), (200, {"id": "venue-9", "status": "accepted"})])
+    b = AlpacaBroker("k", "s", transport=t, sleep=lambda s: None)
+    b.submit(order())
+    assert [c["method"] for c in t.calls] == ["POST", "GET"]
+    assert "orders:by_client_order_id?client_order_id=desk-1" in t.calls[1]["url"]
+    assert b.open_symbols() == {"AAPL"} and b._venue_ids["AAPL"] == "venue-9"
+    # 503 on the POST and the venue has no such order: the failure surfaces, nothing is tracked.
+    t = FakeTransport([(503, {}), (404, {"message": "order not found"})])
+    b = AlpacaBroker("k", "s", transport=t, sleep=lambda s: None)
+    with pytest.raises(Exception):
+        b.submit(order())
+    assert b.position_count() == 0 and [c["method"] for c in t.calls] == ["POST", "GET"]
+
+
+def test_untracked_venue_positions_count_toward_limits():
+    t = FakeTransport([(200, {"equity": "50000", "last_equity": "51000"}), (200, [{"symbol": "TSLA", "qty": "5"}])])
+    b = AlpacaBroker("k", "s", transport=t)
+    assert b.poll(ts(9, 30)) == []
+    assert b.untracked == {"TSLA"} and b.open_symbols() == {"TSLA"} and b.position_count() == 1
+
+
+def test_day_start_equity_is_the_prior_close():
+    t = FakeTransport([(200, {"equity": "98000", "last_equity": "100000"})])
+    assert AlpacaBroker("k", "s", transport=t).day_start_equity() == 100000.0
+
+
+def test_partial_fill_quantity_follows_the_venue():
+    t = FakeTransport([
+        (200, {"id": "v1"}),
+        (200, {"equity": "1"}), (200, [{"symbol": "AAPL", "qty": "4"}]),
+        (200, {"status": "partially_filled", "filled_avg_price": "200", "filled_qty": "4"}),
+        (200, {"equity": "1"}), (200, [{"symbol": "AAPL", "qty": "10"}]),
+    ])
+    b = AlpacaBroker("k", "s", transport=t)
+    b.submit(order())
+    b.poll(ts(10, 5))
+    assert b.positions["AAPL"].qty == 4
+    b.poll(ts(10, 10))
+    assert b.positions["AAPL"].qty == 10
+
+
+@pytest.mark.parametrize("machine_tz", ["UTC", "America/Los_Angeles", "Asia/Tokyo"])
+def test_parse_ts_is_independent_of_the_machine_timezone(machine_tz, monkeypatch):
+    import time
+
+    monkeypatch.setenv("TZ", machine_tz)
+    time.tzset()
+    try:
+        assert _parse_ts(None) is None and _parse_ts("garbage in") is None
+        for text in ("2026-06-01T13:30:00.123456789Z", "2026-06-01T09:30:00.123456789-04:00",
+                     "2026-06-01T13:30:00.123456Z", "2026-06-01T13:30:00.123456+00:00"):
+            parsed = _parse_ts(text)
+            assert (parsed.hour, parsed.minute, parsed.microsecond) == (9, 30, 123456), text
+        assert _parse_ts("2026-06-01T13:30:00Z").hour == 9
+    finally:
+        monkeypatch.delenv("TZ")
+        time.tzset()
 
 
 def test_data_bars_paginate_filter_hours_and_sort():

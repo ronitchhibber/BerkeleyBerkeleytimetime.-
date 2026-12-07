@@ -98,3 +98,62 @@ def test_late_start_replays_the_morning_without_trading_it():
     orders = [d for d in engine.journal.decisions if d["approved"]]
     assert all(d["ts"] >= "2026-06-26T11:00" for d in orders)
     assert all((t.entry_ts.hour, t.entry_ts.minute) >= (11, 0) for t in engine.journal.trades)
+
+
+def test_loop_survives_errors_and_retries_a_failed_flatten():
+    from desk.config import Config as _Config
+    from test_engine import FakeVenue
+
+    cfg = _Config(symbols=SYMBOLS)
+    all_bars = generate_bars(SYMBOLS, trading_days(TODAY, 9), seed=4, trend_prob=1.0)
+    clock = FakeClock(datetime(2026, 6, 26, 9, 30, tzinfo=ET))
+    logs = []
+    venue = FakeVenue(cfg.broker)
+    venue.fail_flattens = 2
+    engine = Engine(cfg, venue, log=logs.append)
+    boom = {"left": 3}
+    real_poll = venue.poll
+
+    def flaky_poll(ts):
+        if ts.hour == 10 and boom["left"] > 0:
+            boom["left"] -= 1
+            raise ConnectionError("venue unreachable")
+        return real_poll(ts)
+
+    venue.poll = flaky_poll
+
+    def fetch(start, end):
+        return [b for b in all_bars if start <= b.ts < end]
+
+    def venue_clock():
+        return {"is_open": True, "next_open": "2026-06-29T09:30:00-04:00", "next_close": "2026-06-26T16:00:00-04:00"}
+
+    traded = run_session(cfg, engine, fetch_bars=fetch, clock_fn=venue_clock, now_fn=clock, sleep_fn=clock.sleep,
+                         poll_seconds=60, log=logs.append)
+    assert traded and boom["left"] == 0
+    assert sum("loop error, continuing: ConnectionError" in m for m in logs) == 3
+    # Two flatten attempts fail (whichever path makes them: the closing bar or the wall clock) ...
+    assert sum("flatten incomplete" in m for m in logs) == 2
+    # ... and the third succeeds.
+    assert venue.flatten_calls >= 3 and venue.position_count() == 0
+    assert not any("without a confirmed flatten" in m for m in logs)
+    assert len(engine.days) == 1
+
+
+def test_session_that_never_confirms_flat_says_so_loudly():
+    from desk.config import Config as _Config
+    from test_engine import FakeVenue
+
+    cfg = _Config(symbols=SYMBOLS)
+    all_bars = generate_bars(SYMBOLS, trading_days(TODAY, 9), seed=4, trend_prob=1.0)
+    clock = FakeClock(datetime(2026, 6, 26, 15, 40, tzinfo=ET))
+    logs = []
+    venue = FakeVenue(cfg.broker)
+    venue.fail_flattens = 10_000
+    engine = Engine(cfg, venue, log=logs.append)
+    traded = run_session(
+        cfg, engine, fetch_bars=lambda a, b: [x for x in all_bars if a <= x.ts < b],
+        clock_fn=lambda: {"is_open": True, "next_close": "2026-06-26T16:00:00-04:00"},
+        now_fn=clock, sleep_fn=clock.sleep, poll_seconds=60, log=logs.append,
+    )
+    assert traded and any("CHECK THE ACCOUNT FOR OPEN POSITIONS" in m for m in logs)

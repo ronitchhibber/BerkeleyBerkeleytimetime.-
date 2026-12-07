@@ -217,7 +217,11 @@ def cmd_run(args) -> int:
         clock_fn = broker.clock
     desk = None if args.no_desk else _desk(cfg, workspace)
     today = datetime.now(ET).date().isoformat()
-    override = Brief.load(args.brief, day=today, universe=cfg.symbols) if args.brief else None
+    override = None
+    if args.brief:
+        override = Brief.load(args.brief, day=today, universe=cfg.symbols)
+        if override.day != today:
+            raise SystemExit(f"{args.brief} is the brief for {override.day}, not today ({today}); refusing to trade from it")
     news_cache: dict[str, list[dict]] = {}
 
     def news_fn(symbol: str, _gap) -> list[dict]:
@@ -232,7 +236,7 @@ def cmd_run(args) -> int:
     journal = Journal(Path("runs") / f"{args.mode}-{today}")
     engine = Engine(
         cfg, broker, desk=desk, journal=journal, news_fn=news_fn, brief_override=override, log=_say,
-        risk=RiskManager(cfg.risk, kill_switch=workspace / "HALT"),
+        risk=RiskManager(cfg.risk, kill_switch=workspace / "HALT", state_path=workspace / "risk_state.json"),
     )
     venue = {"shadow": "simulated fills on live data (no orders sent)", "paper": "Alpaca PAPER account",
              "live": "Alpaca LIVE account, REAL MONEY"}[args.mode]
@@ -265,8 +269,11 @@ def cmd_flatten(args) -> int:
         broker = _trading_broker(args.mode, args.confirm_live)
     except PermissionError as exc:
         raise SystemExit(str(exc))
-    broker.flatten_all(datetime.now(ET), "manual")
-    _say(f"sent cancel-all-orders and close-all-positions to the Alpaca {args.mode} account")
+    try:
+        broker.flatten_all(datetime.now(ET), "manual")
+    except RuntimeError as exc:
+        raise SystemExit(f"NOT FLAT: {exc}. Check the account and close the remaining positions by hand.")
+    _say(f"Alpaca {args.mode} account: all orders cancelled, all positions closed, confirmed flat")
     return 0
 
 

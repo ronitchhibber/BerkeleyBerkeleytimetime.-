@@ -4,7 +4,7 @@ Six Grok Bot templates for a day-trading research desk, plus a Python bot that t
 
 It lives in its own folder and shares nothing with the Berkeleytime app in the rest of this repository.
 
-**Status, plainly.** The bot runs end to end offline and has 111 passing tests. It has not been run against real market data, the xAI API or an Alpaca account: this was built in a sandbox with no keys and no access to those hosts. The strategies are standard textbook setups with no demonstrated edge. Treat it as a paper-trading system until your own results say otherwise. Nothing here is financial advice.
+**Status, plainly.** The bot runs end to end offline and has 132 passing tests. It has not been run against real market data, the xAI API or an Alpaca account: this was built in a sandbox with no keys and no access to those hosts. The strategies are standard textbook setups with no demonstrated edge. Treat it as a paper-trading system until your own results say otherwise. Nothing here is financial advice.
 
 ## Quick start (no keys needed)
 
@@ -62,7 +62,7 @@ bars ─► strategies propose ─► brief filter ─► hard risk check ─►
 - `orb`: first close outside the opening 15 minutes' range, on above-average volume, on the right side of VWAP, before 11:30.
 - `vwap_pullback`: in a trend, a pullback into VWAP / 20-EMA that closes back through the 9-EMA, 10:00-15:00.
 
-Every trade is a bracket: stop sized off the setup and intraday ATR, target at 2R, stop moved to breakeven after +1R.
+Every trade is a bracket: stop sized off the setup and intraday ATR, target at 2R. Both legs are placed with the entry and are not moved afterwards, so the backtest and the broker do the same thing.
 
 **Hard limits** (defaults; `desk.example.toml` lists every setting):
 
@@ -78,7 +78,9 @@ Every trade is a bracket: stop sized off the setup and intraday ATR, target at 2
 
 **What the models can and cannot do.** Model output is treated as untrusted input. A seat can veto a name, restrict direction or setups, or shrink size (multiplier clamped to 0-1). It cannot raise size, widen a stop, add a symbol, add a trade past the cap, overturn a Risk Manager veto, or trade after a halt; those are enforced in `desk/risk.py` and `desk/research.py`, with tests for a model that tries each one. If a model call fails, the desk stands down for the day (`on_failure = "rules_only"` trades the setups without research instead).
 
-**Kill switch.** Create the file `workspace/HALT` and the bot stops opening trades and flattens.
+**Kill switch.** Create the file `workspace/HALT` and the bot stops opening trades and flattens. In a live session the kill switch and the daily loss limit are checked on every poll (about every 15 seconds), not only when a bar arrives.
+
+**Staying alive and getting flat.** A failed data, broker or model call is logged and the session loop carries on, since stopping would leave positions unattended. Order submissions are never retried blindly: after an unclear failure the bot asks Alpaca whether the order exists. A flatten cancels all orders, closes all positions in the account, then re-reads the account and keeps retrying until it is empty; if the session ends without that confirmation the log says so in capitals. The daily loss limit is measured from the previous close, so restarting mid-day does not reset it.
 
 ### Modes
 
@@ -89,7 +91,7 @@ Every trade is a bracket: stop sized off the setup and intraday ATR, target at 2
 | `desk run --mode paper` | live (Alpaca) | Alpaca paper account |
 | `desk run --mode live --confirm-live` | live (Alpaca) | real money |
 
-Live mode refuses to start unless `DESK_LIVE_TRADING=I_UNDERSTAND_THE_RISK` is set **and** `--confirm-live` is passed. `python -m desk flatten` cancels all orders and closes all positions at Alpaca.
+Live mode refuses to start unless `DESK_LIVE_TRADING=I_UNDERSTAND_THE_RISK` is set **and** `--confirm-live` is passed. `python -m desk flatten` cancels all orders and closes all positions at Alpaca, and reports `NOT FLAT` if any remain.
 
 Suggested path: backtest on real bars, then shadow for a couple of weeks, then paper, and only then consider live with small size.
 
@@ -118,13 +120,14 @@ Backtests use the mock brain by default on purpose: a real model asked about a p
 
 ## Things to know before trusting it
 
-- **Unverified integrations.** The Alpaca and xAI clients are tested against recorded request and response shapes, not the live services. Run `desk doctor`, then shadow mode, before anything else. `XAI_MODEL` defaults to `grok-4.7`, taken from xAI's documentation examples; confirm it with `desk doctor`.
+- **Unverified integrations.** The Alpaca and xAI clients are tested against request and response shapes taken from their documentation, not the live services. Run `desk doctor`, then shadow mode, before anything else. `XAI_MODEL` defaults to `grok-4.7`, taken from xAI's documentation examples; confirm it with `desk doctor`.
 - **Template format.** The Notion page that prompted this could not be read from the build environment, and neither could xAI's Grok Bot docs. The seat structure follows the publicly described six-bot Grok research desk (filings, earnings, sentiment, insider, sector, synthesizer) reworked for intraday trading, and the template fields follow third-party descriptions of Grok Bot templates. Adjust the wording if the product's setup flow differs.
 - **Free data feed.** Alpaca's free IEX feed carries a small slice of market volume, so volume-based signals are noisier than on the paid SIP feed. The bot scales its liquidity floor down automatically on IEX. A CSV fetched from IEX and backtested keeps the full-volume floor, which liquid large caps still clear.
 - **Keys.** Shadow and paper modes expect Alpaca paper keys; live mode expects live keys.
 - **Fills.** The simulator fills entries at the next bar's open with 2 bps of slippage, lets a stop win any bar that touches both stop and target, and fills gap-throughs at the open. Real fills will differ, more so in fast or thin names.
-- **Partial fills and manual trades.** The bot assumes it is the only thing trading the account. If you trade the same account by hand, or an entry fills partially, its local view can drift from the broker's; the broker's statement is the record.
-- **Account rules.** Shorting needs a margin account. If your broker applies pattern-day-trader limits to your account, set `pdt_guard = true`.
+- **One account, one bot.** Give the bot an account of its own. Positions it did not open (a manual trade, leftovers from a crashed run) count toward its position limit, and **it closes them at flatten time along with its own**. Position sizes follow the broker after partial fills, but logged exit prices for flattened positions are estimates; the broker's statement is the record.
+- **Late bars.** If one symbol's bar is published after the others for the same five minutes, that symbol's bar is skipped rather than replayed late.
+- **Account rules.** Shorting needs a margin account. If your broker applies pattern-day-trader limits to your account, set `pdt_guard = true`; the bot then keeps its day-trade count in `workspace/risk_state.json` and stops at three in five sessions, counting positions still open.
 - **Holidays.** The synthetic calendar treats every weekday as a session. Live runs use Alpaca's clock, including early closes.
 
 ## Layout
@@ -145,7 +148,7 @@ desk/
   llm/                mock.py, xai.py, anthropic_client.py
   journal.py          trade and decision logs, statistics, reports
   cli.py              the commands above
-tests/                111 tests
+tests/                132 tests
 ```
 
 Each run writes `trades.jsonl`, `decisions.jsonl` (every signal with the stage and reason it was accepted or turned down), `equity.jsonl` and `report.md` under `runs/`. The seats' outputs and the Desk Lead's accumulated lessons go under `workspace/`.

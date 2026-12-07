@@ -90,7 +90,7 @@ class ResearchDesk:
         symbols = [u["symbol"] for u in universe]
         try:
             brief = self._morning(day, universe)
-        except (LLMError, KeyError, ValueError, TypeError, OSError) as exc:
+        except Exception as exc:  # any failure in a seat fails closed (or to rules) by policy
             if self.cfg.on_failure == "rules_only":
                 brief = Brief.rules_only(day, symbols, note=f"Research desk failed ({exc}); rules-only fallback.")
             else:
@@ -252,6 +252,12 @@ class ResearchDesk:
                 continue
             if review["verdict"] == "veto" or plan["bias"] == "avoid":
                 call.bias, call.size_multiplier = "avoid", 0.0
+            elif plan["bias"] in ("long", "short"):
+                # The Lead may narrow the planned direction, never flip or widen it.
+                if call.bias == "both":
+                    call.bias = plan["bias"]
+                elif call.bias != plan["bias"]:
+                    call.bias, call.size_multiplier = "avoid", 0.0
             call.size_multiplier = min(call.size_multiplier, review["size_multiplier"])
             call.allowed_setups = tuple(s for s in call.allowed_setups if s in plan["allowed_setups"])
             if not call.allowed_setups:
@@ -280,7 +286,7 @@ class ResearchDesk:
         }
         try:
             out = self.run_seat("risk-manager", "gate-ticket", context)
-        except (LLMError, KeyError, ValueError, TypeError) as exc:
+        except Exception as exc:  # includes malformed or hostile model output
             if self.cfg.on_failure == "rules_only":
                 return GateResult(True, 1.0, f"gate unavailable ({exc}); rules-only fallback")
             return GateResult(False, 0.0, f"gate unavailable ({exc}); standing down")
@@ -307,7 +313,7 @@ class ResearchDesk:
         }
         try:
             out = self.run_seat("desk-lead", "close-review", context, day=day, save_as="07-review.json")
-        except (LLMError, KeyError, ValueError, TypeError, OSError):
+        except Exception:
             return None
         review = out.get("review") if isinstance(out.get("review"), dict) else None
         if review and self.workspace is not None:

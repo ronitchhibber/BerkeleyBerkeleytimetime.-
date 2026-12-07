@@ -90,7 +90,9 @@ class Brief:
                 symbol=symbol,
                 score=clamp(raw.get("score"), 0, 100, 50.0),
                 bias=bias if setups else "avoid",
-                size_multiplier=clamp(raw.get("size_multiplier"), 0.0, 1.0, 1.0),
+                # Missing means "no cut"; present but unreadable means zero (fail closed).
+                size_multiplier=1.0 if raw.get("size_multiplier") is None
+                else clamp(raw.get("size_multiplier"), 0.0, 1.0, 0.0),
                 allowed_setups=setups,
                 thesis=str(raw.get("thesis", ""))[:600],
             )

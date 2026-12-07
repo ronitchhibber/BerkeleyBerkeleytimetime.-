@@ -66,6 +66,12 @@ class Engine:
         self.brief: Brief | None = None
         self.days: list[DaySummary] = []
         self._order_seq = 0
+        # Live loops set these so a signal cannot be sent long after it fired
+        # (for example when a model call at the ticket gate was slow).
+        self.now_fn: Callable[[], datetime] | None = None
+        self.max_signal_age_seconds: float | None = None
+        self._live = bool(getattr(broker, "live", False))
+        self._halt_flattened = False
         self._flattened_today = False
         self._day_trades_start = 0
         self._starting_equity = broker.equity()
@@ -92,10 +98,22 @@ class Engine:
         self.day = day
         self.brief = None
         self._flattened_today = False
+        self._halt_flattened = False
         self._day_trades_start = len(self.journal.trades)
         for st in self.states.values():
             st.start_day(day)
-        self.risk.start_day(day, self.broker.equity())
+        baseline = getattr(self.broker, "day_start_equity", self.broker.equity)()
+        self.risk.start_day(day, baseline)
+        if self._live:
+            # Learn what the account already holds (a restart, a manual trade).
+            for trade in self.broker.poll(datetime.combine(day, datetime.min.time())):
+                self._record_close(trade)
+            untracked = sorted(getattr(self.broker, "untracked", ()))
+            if untracked:
+                self.log(
+                    f"WARNING: account already holds {', '.join(untracked)}, not opened by this session. "
+                    "They count toward position limits and will be closed at flatten time."
+                )
 
     def finish(self) -> None:
         """Close out the current session (call after the last bar)."""
@@ -104,7 +122,10 @@ class Engine:
         day = self.day.isoformat()
         last_ts = max((st.bars[-1].end(self.tf) for st in self.states.values() if st.bars), default=None)
         if last_ts is not None and self.broker.position_count():
-            self._flatten(last_ts, "flatten")
+            try:
+                self._flatten(last_ts, "flatten")
+            except Exception as exc:
+                self.log(f"FLATTEN FAILED at session end: {exc!r}. CHECK THE ACCOUNT FOR OPEN POSITIONS.")
         for st in self.states.values():
             st.end_day()
         equity = self.broker.equity()
@@ -222,13 +243,11 @@ class Engine:
         if self.brief is None:
             self.brief = self._build_brief()
 
-        if self.risk.check_equity(self.broker.equity()) and self.broker.position_count():
-            self.log(f"{close_ts:%H:%M} HALT: {self.risk.halt_reason}; flattening")
-            self._flatten(close_ts, "halt")
+        self._enforce_halt(close_ts)
         if close_ts.time() >= self.cfg.risk.flatten_at:
             if not self._flattened_today:
-                self._flattened_today = True
                 self._flatten(close_ts, "flatten")
+                self._flattened_today = True
             return
         if self.risk.halted:
             return
@@ -242,11 +261,32 @@ class Engine:
                     else:
                         self._decide(signal, "stale", False, "bar arrived too late to act on")
 
+    def _enforce_halt(self, ts: datetime) -> None:
+        """Daily-loss limit and kill switch: halt, and flatten once per halt."""
+        if not self.risk.check_equity(self.broker.equity()) or self._halt_flattened:
+            return
+        if self._live or self.broker.position_count():
+            self.log(f"{ts:%H:%M} HALT: {self.risk.halt_reason}; flattening")
+            self._flatten(ts, "halt")  # raises if the venue is not flat, so it is retried
+        self._halt_flattened = True
+
+    def heartbeat(self, ts: datetime) -> None:
+        """Between bars (live): sync with the venue and enforce halts without waiting for data."""
+        if self.day is None:
+            return
+        for trade in self.broker.poll(ts):
+            self._record_close(trade)
+        self._enforce_halt(ts)
+
     def force_flatten(self, ts: datetime, reason: str = "flatten") -> None:
-        """Close everything now, regardless of whether a bar arrived (live safety net)."""
-        self._flattened_today = True
-        if self.broker.position_count():
+        """Close everything now, regardless of whether a bar arrived (live safety net).
+
+        A live broker is always told to flatten, whatever this process believes
+        it holds, so positions it lost track of are closed too.
+        """
+        if self._live or self.broker.position_count():
             self._flatten(ts, reason)
+        self._flattened_today = True
 
     def _prices(self) -> dict[str, float]:
         return {s: st.bars[-1].close for s, st in self.states.items() if st.bars}
@@ -322,6 +362,11 @@ class Engine:
                 if not decision.approved:
                     self._decide(signal, "risk", False, decision.reason)
                     return
+        if self.now_fn is not None and self.max_signal_age_seconds is not None:
+            age = (self.now_fn() - signal.ts).total_seconds()
+            if age > self.max_signal_age_seconds:
+                self._decide(signal, "stale", False, f"signal was {age:.0f}s old by the time it cleared the gate")
+                return
         self._order_seq += 1
         order = Order(
             id=f"desk-{signal.ts:%Y%m%d-%H%M}-{signal.symbol}-{self._order_seq}",

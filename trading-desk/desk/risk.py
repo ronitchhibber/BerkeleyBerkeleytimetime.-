@@ -7,6 +7,7 @@ trade past the daily cap, or keep the desk trading after a halt.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from math import floor
@@ -27,16 +28,35 @@ class Decision:
 class RiskManager:
     SCRATCH_R = -0.25  # losses smaller than this (in R) count as scratches
 
-    def __init__(self, cfg: RiskConfig, kill_switch: Path | None = None):
+    def __init__(self, cfg: RiskConfig, kill_switch: Path | None = None, state_path: Path | None = None):
         self.cfg = cfg
         self.kill_switch = kill_switch
+        self.state_path = state_path  # where day-trade dates persist across sessions
         self.day: date | None = None
         self.day_start_equity = 0.0
         self.trades_today = 0
         self.consecutive_losses = 0
         self.halt_reason: str | None = None
         self._cooldown_until: dict[str, datetime] = {}
-        self._day_trade_dates: list[date] = []
+        self._day_trade_dates: list[date] = self._load_day_trades()
+
+    def _load_day_trades(self) -> list[date]:
+        if self.state_path is None or not self.state_path.exists():
+            return []
+        try:
+            raw = json.loads(self.state_path.read_text())
+            return [date.fromisoformat(d) for d in raw.get("day_trade_dates", [])]
+        except (OSError, ValueError, TypeError, AttributeError):
+            return []
+
+    def _save_day_trades(self) -> None:
+        if self.state_path is None:
+            return
+        try:
+            self.state_path.parent.mkdir(parents=True, exist_ok=True)
+            self.state_path.write_text(json.dumps({"day_trade_dates": [d.isoformat() for d in self._day_trade_dates]}))
+        except OSError:
+            pass
 
     # ---- lifecycle ---------------------------------------------------------
     def start_day(self, day: date, equity: float) -> None:
@@ -73,7 +93,9 @@ class RiskManager:
         self.trades_today += 1
 
     def on_trade_closed(self, trade: Trade) -> None:
-        self._day_trade_dates.append(trade.exit_ts.date())
+        if trade.entry_ts.date() == trade.exit_ts.date():
+            self._day_trade_dates.append(trade.exit_ts.date())
+            self._save_day_trades()
         # A breakeven stop that only lost slippage is a scratch: it neither extends
         # nor resets the losing streak, and does not put the symbol in cooldown.
         if trade.r_multiple <= self.SCRATCH_R:
@@ -147,7 +169,12 @@ class RiskManager:
             return reject("malformed stop/target")
         if signal.reward_risk < cfg.min_reward_risk:
             return reject(f"reward:risk {signal.reward_risk:.2f} below minimum")
-        if cfg.pdt_guard and equity < cfg.pdt_equity_threshold and self._recent_day_trades(now.date()) >= 3:
+        # Every open position is flat by the close, so each one is a day trade in waiting.
+        if (
+            cfg.pdt_guard
+            and equity < cfg.pdt_equity_threshold
+            and self._recent_day_trades(now.date()) + open_positions >= 3
+        ):
             return reject("pattern-day-trader guard: 3 day trades in 5 sessions")
 
         mult = min(max(float(size_multiplier), 0.0), 1.0)  # research can only shrink

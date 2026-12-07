@@ -167,3 +167,47 @@ def test_brief_from_untrusted_json_is_clamped():
     assert call.bias == "avoid" and call.size_multiplier == 0.0 and call.score == 50.0
     with pytest.raises(ValueError):
         Brief.from_dict([1, 2], day="x")  # type: ignore[arg-type]
+
+
+class DirectionFlipper(MockLLM):
+    """A Lead that flips AAA (planned long) to short and widens DDD (planned short) to both."""
+
+    def _morning_brief(self, ctx):
+        out = super()._morning_brief(ctx)
+        for t in out["brief"]["tickers"]:
+            if t["symbol"] == "AAA":
+                t["bias"] = "short"
+            if t["symbol"] == "DDD":
+                t["bias"] = "both"
+        return out
+
+
+def test_lead_cannot_flip_or_widen_the_planned_direction():
+    brief = desk(DirectionFlipper()).morning("2026-06-01", UNIVERSE)
+    assert brief.tickers["AAA"].bias == "avoid"
+    assert not brief.allows(signal("AAA", "short", stop=101, target=98))[0]
+    assert brief.tickers["DDD"].bias == "short"
+    assert not brief.allows(signal("DDD", "long"))[0]
+
+
+class Recursive:
+    name = "recursive"
+
+    def complete_json(self, *a, **k):
+        raise RecursionError("maximum recursion depth exceeded")
+
+
+def test_unexpected_exceptions_in_a_seat_fail_closed():
+    assert desk(Recursive()).morning("2026-06-01", UNIVERSE).no_trade_day
+    brief = Brief.rules_only("2026-06-01", ["AAA"])
+    assert not desk(Recursive()).gate(signal("AAA"), {}, brief, qty=1, risk_dollars=1.0, day_state={}).approved
+
+
+def test_unreadable_size_multiplier_is_zero_but_missing_means_no_cut():
+    data = {"tickers": [
+        {"symbol": "AAA", "bias": "long", "size_multiplier": "lots"},
+        {"symbol": "BBB", "bias": "long"},
+    ]}
+    brief = Brief.from_dict(data, day="2026-06-01")
+    assert brief.tickers["AAA"].size_multiplier == 0.0 and not brief.allows(signal("AAA"))[0]
+    assert brief.tickers["BBB"].size_multiplier == 1.0

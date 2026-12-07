@@ -70,30 +70,38 @@ def run_session(
     history = fetch_bars(session_open - timedelta(days=history_days), session_open)
     engine.warm([b for b in history if b.ts.date() < today])
 
+    engine.now_fn = now_fn
+    engine.max_signal_age_seconds = max_bar_age_seconds  # measured from the signal bar's close
+
     last_ts: datetime | None = None
     flattened = False
+    settle = timedelta(seconds=settle_seconds)
     try:
         while True:
             now = now_fn()
+            # One bad iteration (venue 5xx, a model error, a malformed payload) must not
+            # end the session while positions are open: log it and keep the loop alive.
             try:
                 start = session_open if last_ts is None else last_ts + tf
                 bars = fetch_bars(start, now) if start < now else []
-            except Exception as exc:  # transient data errors: keep the loop (and the safety net) alive
-                log(f"data fetch failed, will retry: {exc}")
-                bars = []
-            settle = timedelta(seconds=settle_seconds)
-            ready = [
-                b for b in bars
-                if b.ts.date() == today and b.ts + tf + settle <= now and (last_ts is None or b.ts > last_ts)
-            ]
-            for ts, group in groupby(ready, key=lambda b: b.ts):
-                age = (now_fn() - (ts + tf)).total_seconds()
-                engine.process(list(group), tradable=age <= max_bar_age_seconds)
-                last_ts = ts
+                ready = [
+                    b for b in bars
+                    if b.ts.date() == today and b.ts + tf + settle <= now and (last_ts is None or b.ts > last_ts)
+                ]
+                for ts, group in groupby(ready, key=lambda b: b.ts):
+                    last_ts = ts  # advance first: a group that fails is skipped, never replayed
+                    age = (now_fn() - (ts + tf)).total_seconds()
+                    engine.process(list(group), tradable=age <= max_bar_age_seconds)
+                engine.heartbeat(now_fn())  # kill switch, loss limit and venue sync between bars
+            except Exception as exc:
+                log(f"loop error, continuing: {exc!r}")
             if not flattened and now >= flatten_dt:
                 # Wall-clock safety net: flatten even if the closing bars never arrive.
-                engine.force_flatten(now, "flatten")
-                flattened = True
+                try:
+                    engine.force_flatten(now, "flatten")
+                    flattened = True
+                except Exception as exc:
+                    log(f"FLATTEN FAILED, retrying next cycle: {exc!r}")
             if now >= session_close:
                 break
             sleep_fn(poll_seconds)
@@ -101,5 +109,11 @@ def run_session(
         log("interrupted. Open positions are NOT closed automatically here; run `python -m desk flatten` "
             "to close everything (venue-side bracket stops stay working in paper/live modes).")
         raise
-    engine.finish()
+    if not flattened:
+        log("WARNING: the session ended without a confirmed flatten. CHECK THE ACCOUNT FOR OPEN POSITIONS "
+            "and run `python -m desk flatten`.")
+    try:
+        engine.finish()
+    except Exception as exc:
+        log(f"end-of-session bookkeeping failed: {exc!r}")
     return True

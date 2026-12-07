@@ -7,6 +7,8 @@ dying. Live trading needs an explicit double opt-in (see `require_live_opt_in`).
 from __future__ import annotations
 
 import os
+import re
+import time as _time
 from datetime import datetime
 
 from ..http import HttpError, Transport, request_json
@@ -27,20 +29,27 @@ def require_live_opt_in(confirm_flag: bool) -> None:
         )
 
 
+_TS = re.compile(r"^(?P<head>[^.Z+]+?)(?P<frac>\.\d+)?(?P<zone>Z|[+-]\d\d:?\d\d)?$")
+
+
 def _parse_ts(value: str | None) -> datetime | None:
+    """Parse an RFC 3339 timestamp (nanoseconds allowed) into US/Eastern."""
     if not value:
         return None
-    text = value.replace("Z", "+00:00")
-    if "." in text:  # trim nanoseconds to microseconds
-        head, _, tail = text.partition(".")
-        frac = "".join(ch for ch in tail if ch.isdigit())
-        zone = tail[len(frac) :]
-        text = f"{head}.{frac[:6]}{zone}"
-    return datetime.fromisoformat(text).astimezone(ET)
+    match = _TS.match(value.strip())
+    if not match:
+        return None
+    frac = (match["frac"] or "")[:7]  # datetime keeps microseconds
+    zone = match["zone"]
+    zone = "+00:00" if zone in (None, "Z") else zone  # no zone given: the venue reports UTC
+    try:
+        return datetime.fromisoformat(f"{match['head']}{frac}{zone}").astimezone(ET)
+    except ValueError:
+        return None
 
 
 class AlpacaBroker:
-    live = True
+    live = True  # orders reach a real venue (paper or live account)
 
     def __init__(
         self,
@@ -49,6 +58,7 @@ class AlpacaBroker:
         *,
         paper: bool = True,
         transport: Transport | None = None,
+        sleep=_time.sleep,
     ):
         if not key_id or not secret:
             raise ValueError("Alpaca credentials missing (APCA_API_KEY_ID / APCA_API_SECRET_KEY)")
@@ -56,14 +66,19 @@ class AlpacaBroker:
         self.paper = paper
         self._headers = {"APCA-API-KEY-ID": key_id, "APCA-API-SECRET-KEY": secret}
         self._transport = transport
+        self._sleep = sleep
         self.positions: dict[str, Position] = {}
         self.pending: dict[str, Order] = {}
+        # Positions the venue holds that this process did not open (a restart, a
+        # manual trade). They count toward limits and are closed by every flatten.
+        self.untracked: set[str] = set()
         self._venue_ids: dict[str, str] = {}  # symbol -> venue parent order id
         self._equity: float | None = None
 
-    def _call(self, method: str, path: str, *, params: dict | None = None, body: dict | None = None):
+    def _call(self, method: str, path: str, *, params: dict | None = None, body: dict | None = None, retries: int = 3):
         return request_json(
-            method, self.base + path, headers=self._headers, params=params, body=body, transport=self._transport
+            method, self.base + path, headers=self._headers, params=params, body=body, retries=retries,
+            transport=self._transport, sleep=self._sleep,
         )
 
     # ---- account -----------------------------------------------------------
@@ -77,14 +92,20 @@ class AlpacaBroker:
             self.account()
         return float(self._equity)
 
+    def day_start_equity(self) -> float:
+        """Equity at the previous close: the baseline for the daily loss limit,
+        so a mid-session restart does not hand the desk a fresh loss budget."""
+        acct = self.account()
+        return float(acct.get("last_equity") or acct["equity"])
+
     def clock(self) -> dict:
         return self._call("GET", "/v2/clock")
 
     def open_symbols(self) -> set[str]:
-        return set(self.positions) | set(self.pending)
+        return set(self.positions) | set(self.pending) | self.untracked
 
     def position_count(self) -> int:
-        return len(self.positions) + len(self.pending)
+        return len(self.open_symbols())
 
     # ---- order flow --------------------------------------------------------
     def submit(self, order: Order) -> None:
@@ -99,9 +120,25 @@ class AlpacaBroker:
             "stop_loss": {"stop_price": f"{order.stop:.2f}"},
             "client_order_id": order.id,
         }
-        resp = self._call("POST", "/v2/orders", body=body)
+        try:
+            # Never auto-retry an order: a retry after a timeout could double it.
+            resp = self._call("POST", "/v2/orders", body=body, retries=0)
+        except Exception:
+            # Ambiguous outcome (timeout, 5xx): ask the venue whether it has the order.
+            resp = self._find_by_client_id(order.id)
+            if resp is None:
+                raise
         self._venue_ids[order.symbol] = resp["id"]
         self.pending[order.symbol] = order
+
+    def _find_by_client_id(self, client_order_id: str) -> dict | None:
+        try:
+            found = self._call("GET", "/v2/orders:by_client_order_id", params={"client_order_id": client_order_id})
+        except Exception:
+            return None
+        if not found or not found.get("id") or found.get("status") in ("rejected", "canceled", "expired"):
+            return None
+        return found
 
     def on_bar(self, bar: Bar) -> list[Trade]:  # fills happen at the venue
         return []
@@ -134,6 +171,11 @@ class AlpacaBroker:
                 self._venue_ids.pop(symbol, None)
         for symbol in list(self.positions):
             if symbol in venue_positions:
+                # Keep quantity in step with the venue (entries can fill in pieces).
+                try:
+                    self.positions[symbol].qty = abs(int(float(venue_positions[symbol].get("qty"))))
+                except (TypeError, ValueError):
+                    pass
                 continue
             pos = self.positions.pop(symbol)
             exit_price, exit_ts, reason = self._exit_fill(symbol, pos, ts)
@@ -155,6 +197,7 @@ class AlpacaBroker:
                 )
             )
             self._venue_ids.pop(symbol, None)
+        self.untracked = set(venue_positions) - set(self.positions) - set(self.pending)
         return closed
 
     def _order(self, symbol: str) -> dict:
@@ -176,9 +219,23 @@ class AlpacaBroker:
         # conservative estimate; the venue's own statement is the source of truth.
         return pos.stop, ts, "venue"
 
-    def flatten_all(self, ts: datetime, reason: str, prices: dict[str, float] | None = None) -> list[Trade]:
+    def flatten_all(self, ts: datetime, reason: str, prices: dict[str, float] | None = None, *, checks: int = 5) -> list[Trade]:
+        """Cancel every order, close every position in the account, and confirm it is flat.
+
+        Always talks to the venue, whatever this process believes it holds.
+        Raises if positions remain, so the caller can retry and alert.
+        """
         self._call("DELETE", "/v2/orders")
         self._call("DELETE", "/v2/positions", params={"cancel_orders": "true"})
+        remaining: list[str] = []
+        for attempt in range(checks):
+            remaining = sorted(p["symbol"] for p in self._call("GET", "/v2/positions"))
+            if not remaining:
+                break
+            if attempt < checks - 1:
+                self._sleep(1.0)
+        if remaining:
+            raise RuntimeError(f"flatten incomplete: venue still holds {', '.join(remaining)}")
         closed = []
         for symbol, pos in list(self.positions.items()):
             mark = (prices or {}).get(symbol, pos.entry_price)
@@ -201,5 +258,6 @@ class AlpacaBroker:
             )
         self.positions.clear()
         self.pending.clear()
+        self.untracked.clear()
         self._venue_ids.clear()
         return closed

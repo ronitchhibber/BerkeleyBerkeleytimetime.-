@@ -154,3 +154,119 @@ def test_random_walk_has_no_edge_after_costs():
         rs += [t.r_multiple for t in engine.journal.trades]
     assert len(rs) > 1500
     assert -0.15 < sum(rs) / len(rs) < 0.05
+
+
+# ---- live-broker behaviour (venue simulated by the paper broker) ---------------
+class FakeVenue(PaperBroker):
+    """A paper broker that looks like a live venue to the engine."""
+
+    live = True
+
+    def __init__(self, cfg, **kw):
+        super().__init__(cfg, **kw)
+        self.untracked = set()
+        self.flatten_calls = 0
+        self.fail_flattens = 0
+        self.prior_close_equity = cfg.starting_cash
+
+    def day_start_equity(self):
+        return self.prior_close_equity
+
+    def flatten_all(self, ts, reason, prices=None):
+        self.flatten_calls += 1
+        if self.fail_flattens > 0:
+            self.fail_flattens -= 1
+            raise RuntimeError("flatten incomplete: venue still holds TSLA")
+        self.untracked.clear()
+        return super().flatten_all(ts, reason, prices)
+
+
+def live_engine(tmp_path=None, **cfg_kw):
+    from desk.risk import RiskManager
+
+    cfg = Config(symbols=SYMBOLS)
+    venue = FakeVenue(cfg.broker)
+    risk = RiskManager(cfg.risk, kill_switch=(tmp_path / "HALT") if tmp_path else None)
+    return Engine(cfg, venue, risk=risk), venue, cfg
+
+
+def one_day():
+    data = bars(days=8, seed=4, trend_prob=1.0)
+    last = max(b.ts.date() for b in data)
+    return [b for b in data if b.ts.date() < last], [b for b in data if b.ts.date() == last]
+
+
+def groups(day_bars):
+    from itertools import groupby
+
+    return [list(g) for _, g in groupby(day_bars, key=lambda b: b.ts)]
+
+
+def test_live_halt_flattens_even_when_nothing_is_tracked_locally(tmp_path):
+    engine, venue, _ = live_engine(tmp_path)
+    history, today = one_day()
+    engine.warm(history)
+    first, second, third = groups(today)[:3]
+    engine.process(first)
+    assert venue.flatten_calls == 0
+    venue.untracked = {"TSLA"}  # e.g. left over from a crashed run
+    (tmp_path / "HALT").write_text("stop")
+    engine.process(second)
+    assert venue.flatten_calls == 1 and engine.risk.halted and not venue.untracked
+    engine.process(third)
+    assert venue.flatten_calls == 1  # one flatten per halt, not one per bar
+
+
+def test_heartbeat_enforces_the_kill_switch_without_a_bar(tmp_path):
+    engine, venue, _ = live_engine(tmp_path)
+    history, today = one_day()
+    engine.warm(history)
+    engine.process(groups(today)[0])
+    (tmp_path / "HALT").write_text("stop")
+    engine.heartbeat(today[0].ts)
+    assert engine.risk.halted and venue.flatten_calls == 1
+
+
+def test_failed_halt_flatten_is_retried(tmp_path):
+    engine, venue, _ = live_engine(tmp_path)
+    history, today = one_day()
+    engine.warm(history)
+    engine.process(groups(today)[0])
+    (tmp_path / "HALT").write_text("stop")
+    venue.fail_flattens = 1
+    with pytest.raises(RuntimeError):
+        engine.heartbeat(today[0].ts)
+    engine.heartbeat(today[0].ts)
+    assert venue.flatten_calls == 2 and engine._halt_flattened
+
+
+def test_daily_loss_baseline_is_the_prior_close_not_the_restart_equity():
+    engine, venue, cfg = live_engine()
+    venue.prior_close_equity = 103_000.0  # account was at 103k last night; it is at 100k now
+    history, today = one_day()
+    engine.warm(history)
+    engine.process(groups(today)[0])
+    assert engine.risk.day_start_equity == 103_000.0
+    assert engine.risk.halted and "daily loss" in engine.risk.halt_reason  # down 2.9% on the day already
+
+
+def test_signal_that_ages_out_at_the_gate_is_not_sent():
+    from datetime import timedelta
+
+    engine = make_engine(desk=False)
+    history, today = one_day()
+    engine.warm(history)
+    engine.max_signal_age_seconds = 120
+    late = {"by": timedelta(seconds=30)}
+    engine.now_fn = lambda: engine.states["SPY"].bars[-1].end(5) + late["by"]
+    engine.run(today[: len(today) // 2])
+    sent_fresh = len([d for d in engine.journal.decisions if d["approved"]])
+    assert sent_fresh > 0
+
+    engine = make_engine(desk=False)
+    engine.warm(history)
+    engine.max_signal_age_seconds = 120
+    engine.now_fn = lambda: engine.states["SPY"].bars[-1].end(5) + timedelta(minutes=6)
+    engine.run(today[: len(today) // 2])
+    assert not [d for d in engine.journal.decisions if d["approved"]]
+    assert any(d["stage"] == "stale" and "old by the time" in d["reason"] for d in engine.journal.decisions)

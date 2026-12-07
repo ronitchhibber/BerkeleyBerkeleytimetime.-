@@ -42,7 +42,7 @@ max_stop_atr = 2.5
 starting_cash = 100000.0
 slippage_bps = 2.0
 commission_per_share = 0.0
-breakeven_at_r = 1.0          # move the stop to entry after +1R; 0 disables
+breakeven_at_r = 0.0          # simulator only: move the stop to entry after N x R. Not done at Alpaca, so keep 0
 
 [desk]
 llm = "auto"                  # auto | mock | xai | anthropic

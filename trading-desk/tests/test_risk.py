@@ -140,3 +140,20 @@ def test_new_day_clears_halt():
     r.halt("test")
     r.start_day(DAY + timedelta(days=1), 99_000.0)
     assert not r.halted and r.day_start_equity == 99_000.0
+
+
+def test_pdt_guard_counts_open_positions_and_survives_a_restart(tmp_path):
+    state = tmp_path / "risk_state.json"
+    r = RiskManager(RiskConfig(pdt_guard=True), state_path=state)
+    r.start_day(DAY, 20_000.0)
+    r.on_trade_closed(closed(+50, "A", reason="target"))
+    r.on_trade_closed(closed(+50, "B", reason="target"))
+    # two closed + one open = the third day trade is already committed
+    assert "pattern-day-trader" in check(r, equity=20_000.0, open_positions=1).reason
+    assert check(r, equity=20_000.0, open_positions=0).approved
+    # next session, new process: the history is still there
+    fresh = RiskManager(RiskConfig(pdt_guard=True), state_path=state)
+    fresh.start_day(DAY + timedelta(days=1), 20_000.0)
+    fresh.on_trade_closed(closed(+50, "C", reason="target", at=ts(10, 30, DAY + timedelta(days=1))))
+    blocked = check(fresh, signal(day=DAY + timedelta(days=1)), equity=20_000.0)
+    assert "pattern-day-trader" in blocked.reason
