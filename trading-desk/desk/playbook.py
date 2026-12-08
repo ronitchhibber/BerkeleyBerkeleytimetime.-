@@ -481,6 +481,39 @@ class OvernightCarry(Experimental):
                              + ("fading" if p["reverse"] else "following") + " it today")]
 
 
+class PairRevert(Experimental):
+    """Pairs: close substitutes that have pulled apart intraday converge again
+    (Gatev, Goetzmann & Rouwenhorst, 2006). Short the leader, buy the laggard."""
+
+    name = "pair_revert"
+    DEFAULTS = {"pairs": [["NVDA", "AMD"], ["GOOGL", "META"], ["MSFT", "AAPL"], ["SPY", "QQQ"]],
+                "min_spread_pct": 1.0, "first": "10:30", "last": "14:30", "every_min": 30,
+                "stop_datr": 0.35, "target_r": 2.0}
+
+    def __init__(self, cfg, params=None):
+        super().__init__(cfg, params)
+        self.partner = {}
+        for a, b in self.p["pairs"]:
+            self.partner[a], self.partner[b] = b, a
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        close_time = bar.end(st.tf_minutes)
+        other = self.states.get(self.partner.get(st.symbol, ""))
+        if other is None or close_time.minute % p["every_min"] or not (self._t("first") <= close_time.time() <= self._t("last")):
+            return []
+        if not other.bars or other.bars[-1].ts != bar.ts or not st.prev_close or not other.prev_close or not st.daily_atr:
+            return []
+        spread = ((bar.close / st.prev_close) - (other.bars[-1].close / other.prev_close)) * 100.0
+        if abs(spread) < p["min_spread_pct"] or not self._once(st, "leg"):
+            return []
+        side = SHORT if spread > 0 else LONG
+        sign = 1 if side == LONG else -1
+        dist = p["stop_datr"] * st.daily_atr
+        return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                             f"{spread:+.2f}% vs {other.symbol} on the day; betting the pair converges")]
+
+
 class OrbInPlay(Experimental):
     """Stocks in play: take the opening-range breakout only when the name is trading
     well above its usual volume for the time of day (Zarattini & Aziz, 2023)."""
@@ -536,5 +569,5 @@ class ClimaxFade(Experimental):
 REGISTRY = {
     cls.name: cls
     for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
-                NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, OrbInPlay, ClimaxFade)
+                NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade)
 }

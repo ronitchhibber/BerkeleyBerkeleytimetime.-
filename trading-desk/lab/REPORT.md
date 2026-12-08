@@ -78,7 +78,7 @@ Top and bottom of the tuning window:
 
 ## Strategy research
 
-23 ideas tested so far; 6 cleared the design gate and had the held-back sessions looked at; 6 were promoted to the forward test. With 23 tries, expect the luckiest no-edge idea to score about t = 2.5 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
+24 ideas tested so far; 6 cleared the design gate and had the held-back sessions looked at; 6 were promoted to the forward test. With 24 tries, expect the luckiest no-edge idea to score about t = 2.5 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
 
 ### Forward test of promoted strategies
 
@@ -120,3 +120,4 @@ Each track trades its own simulated account under the default hard limits, from 
 | E021 | daily_reversal | include_gap=True | 94, +0.304, +2.00 | 74, +0.122 | promoted to forward test as daily_reversal-E021 |
 | E022 | daily_reversal | include_gap=True, lookback_days=5, min_move_pct=4.0 | 97, +0.186, +1.59 | 70, +0.108 | promoted to forward test as daily_reversal-E022 |
 | E023 | overnight_carry | defaults | 214, +0.000, +0.00 | not looked at | rejected on design: avg +0.000R, t +0.00 (need > 0 and t >= 1.0) |
+| E024 | pair_revert | defaults | 182, -0.015, -0.25 | not looked at | rejected on design: avg -0.015R, t -0.25 (need > 0 and t >= 1.0) |

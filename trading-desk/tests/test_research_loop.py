@@ -40,7 +40,8 @@ def feed(strategy, bars, tf=5):
 @pytest.mark.parametrize("name", sorted(REGISTRY))
 def test_every_research_strategy_emits_well_formed_brackets(name):
     bars = generate_bars(SYMBOLS, trading_days(date(2026, 6, 26), 25), seed=3, trend_prob=0.3)
-    signals = feed(REGISTRY[name](StrategyConfig(), {}), bars)
+    params = {"pair_revert": {"pairs": [["AAPL", "NVDA"], ["SPY", "TSLA"]]}}.get(name, {})
+    signals = feed(REGISTRY[name](StrategyConfig(), params), bars)
     assert signals, f"{name} never fired on 25 synthetic sessions"
     for s in signals:
         assert s.side in (LONG, SHORT) and s.symbol in SYMBOLS
@@ -296,3 +297,15 @@ def test_daily_reversal_lookback_measures_over_several_sessions():
     assert feed(DailyReversal(StrategyConfig(), {"min_move_pct": 4.0}), bars) == []  # one session is only ~1%
     out = feed(DailyReversal(StrategyConfig(), {"min_move_pct": 4.0, "lookback_days": 5, "include_gap": True}), bars)
     assert out and {s.side for s in out} == {SHORT} and min(s.ts.date() for s in out) == d[6]  # needs five full sessions before it
+
+
+def test_pair_revert_shorts_the_leader_and_buys_the_laggard_once():
+    from desk.playbook import PairRevert
+
+    d0, d1 = date(2026, 6, 1), date(2026, 6, 2)
+    bars = []
+    for sym, noon in (("LEAD", 101.5), ("LAGG", 100.0), ("SOLO", 105.0)):
+        bars += session(sym, d0, {0: 100.0}) + session(sym, d1, {0: 100.0, 8: noon})
+    bars.sort(key=lambda b: (b.ts, b.symbol))
+    out = feed(PairRevert(StrategyConfig(), {"pairs": [["LEAD", "LAGG"]]}), bars)
+    assert [(s.symbol, s.side, s.ts.hour, s.ts.minute) for s in out] == [("LAGG", LONG, 10, 30), ("LEAD", SHORT, 10, 30)]
