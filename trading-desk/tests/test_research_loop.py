@@ -258,3 +258,16 @@ def test_vwap_flip_fires_on_the_first_cross_after_a_one_sided_morning():
     bars = session("AAA", d0, {0: 100.0}) + session("AAA", d1, {0: 99.0, 30: 100.5}, open_=100.0)
     out = feed(VwapFlip(StrategyConfig(), {}), bars)
     assert [(s.side, s.ts.hour, s.ts.minute) for s in out] == [(LONG, 12, 5)]
+
+
+def test_daily_reversal_can_count_the_overnight_gap():
+    from desk.playbook import DailyReversal
+
+    d = [date(2026, 6, 1), date(2026, 6, 2), date(2026, 6, 3)]
+    bars = []
+    for sym, gap_open in (("SPY", 100.0), ("GAP", 103.0)):  # GAP was flat yesterday, then opens +3%
+        bars += session(sym, d[0], {0: 100.0}) + session(sym, d[1], {0: 100.0}) + session(sym, d[2], {0: gap_open})
+    bars.sort(key=lambda b: (b.ts, b.symbol))
+    assert feed(DailyReversal(StrategyConfig(), {}), bars) == []
+    out = feed(DailyReversal(StrategyConfig(), {"include_gap": True}), bars)
+    assert [(s.symbol, s.side, s.ts.date()) for s in out] == [("GAP", SHORT, d[2])]

@@ -423,12 +423,16 @@ class DailyReversal(Experimental):
     yesterday tends to give some back the next session; trade that intraday."""
 
     name = "daily_reversal"
-    DEFAULTS = {"min_move_pct": 2.0, "benchmark": "SPY", "stop_datr": 0.5, "target_r": 3.0}
+    DEFAULTS = {"min_move_pct": 2.0, "benchmark": "SPY", "stop_datr": 0.5, "target_r": 3.0,
+                "include_gap": False}  # True: measure up to today's open, so the overnight gap counts too
 
-    @staticmethod
-    def _yesterday(state: SymbolState) -> float | None:
+    def _yesterday(self, state: SymbolState) -> float | None:
         if len(state.daily) < 2 or state.daily[-2].close <= 0:
             return None
+        if self.p["include_gap"]:
+            if not state.bars:
+                return None
+            return (state.bars[0].open / state.daily[-2].close - 1.0) * 100.0
         return (state.daily[-1].close / state.daily[-2].close - 1.0) * 100.0
 
     def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
@@ -446,11 +450,65 @@ class DailyReversal(Experimental):
         sign = 1 if side == LONG else -1
         dist = p["stop_datr"] * st.daily_atr
         return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
-                             f"{excess:+.2f}% vs {p['benchmark']} yesterday; fading it today")]
+                             f"{excess:+.2f}% vs {p['benchmark']} "
+                             + ("from the close two sessions ago to today's open" if p["include_gap"] else "yesterday")
+                             + "; fading it today")]
+
+
+class OrbInPlay(Experimental):
+    """Stocks in play: take the opening-range breakout only when the name is trading
+    well above its usual volume for the time of day (Zarattini & Aziz, 2023)."""
+
+    name = "orb_in_play"
+    DEFAULTS = {"min_rvol": 1.5}
+
+    def __init__(self, cfg, params=None):
+        super().__init__(cfg, params)
+        self.inner = OpeningRangeBreakout(cfg)
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        signals = self.inner.on_bar(st, bar)
+        if not signals or st.rvol is None or st.rvol < self.p["min_rvol"]:
+            return []
+        return signals
+
+
+class ClimaxFade(Experimental):
+    """Exhaustion: a wide bar on a volume spike, closing at its extreme and already far
+    from VWAP, is forced selling or buying; fade it back toward VWAP."""
+
+    name = "climax_fade"
+    DEFAULTS = {"vol_mult": 2.5, "range_atr": 2.0, "min_move_datr": 0.3, "first": "09:45", "last": "15:15",
+                "buffer_atr": 0.25, "min_rr": 1.0, "max_per_side": 1}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        close_time = bar.end(st.tf_minutes).time()
+        if not (self._t("first") <= close_time <= self._t("last")):
+            return []
+        usual = st.typical_bar_volume(len(st.bars) - 1)
+        atr, d_atr, vwap = st.atr or 0.0, st.daily_atr, st.vwap
+        if not usual or atr <= 0 or not d_atr or vwap is None:
+            return []
+        spread = bar.high - bar.low
+        if bar.volume < p["vol_mult"] * usual or spread < p["range_atr"] * atr or spread <= 0:
+            return []
+        where = (bar.close - bar.low) / spread  # 0 = closed on the low, 1 = on the high
+        if where <= 0.25 and (vwap - bar.close) / d_atr >= p["min_move_datr"]:
+            stop = bar.low - p["buffer_atr"] * atr
+            if (vwap - bar.close) >= p["min_rr"] * (bar.close - stop) and self._once(st, "long", p["max_per_side"]):
+                return [self._signal(st, bar, LONG, stop, vwap,
+                                     f"selling climax: {bar.volume / usual:.1f}x usual volume, {spread / atr:.1f} ATR bar closing on its low; target VWAP")]
+        if where >= 0.75 and (bar.close - vwap) / d_atr >= p["min_move_datr"]:
+            stop = bar.high + p["buffer_atr"] * atr
+            if (bar.close - vwap) >= p["min_rr"] * (stop - bar.close) and self._once(st, "short", p["max_per_side"]):
+                return [self._signal(st, bar, SHORT, stop, vwap,
+                                     f"buying climax: {bar.volume / usual:.1f}x usual volume, {spread / atr:.1f} ATR bar closing on its high; target VWAP")]
+        return []
 
 
 REGISTRY = {
     cls.name: cls
     for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
-                NarrowOrb, VwapFlip, DailyReversal)
+                NarrowOrb, VwapFlip, DailyReversal, OrbInPlay, ClimaxFade)
 }

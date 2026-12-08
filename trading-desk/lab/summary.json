@@ -732,10 +732,10 @@
   ],
   "ledger_days": 35,
   "research": {
-    "experiments": 18,
-    "holdout_looks": 4,
-    "promoted": 4,
-    "noise_bar_t": 2.4,
+    "experiments": 21,
+    "holdout_looks": 5,
+    "promoted": 5,
+    "noise_bar_t": 2.5,
     "tracks": [
       {
         "id": "late_momentum-E009",
@@ -788,6 +788,19 @@
         "forward_avg_r": 0.0,
         "design_avg_r": 0.062,
         "holdout_avg_r": 0.018
+      },
+      {
+        "id": "daily_reversal-E021",
+        "status": "active",
+        "registered_at": "2026-12-08T03:51:55-05:00",
+        "hypothesis": "E018 and the gap fade were both positive but weak, and are the same thing seen twice: a relative move since the close two sessions ago. Measuring the move up to today's open (yesterday's move plus the gap) should give a cleaner reversal signal.",
+        "forward_sessions": 0,
+        "forward_return_pct": 0.0,
+        "forward_t": 0.0,
+        "forward_trades": 0,
+        "forward_avg_r": 0.0,
+        "design_avg_r": 0.304,
+        "holdout_avg_r": 0.122
       }
     ],
     "log": [
@@ -1922,6 +1935,205 @@
         "holdout_traded": null,
         "verdict": "rejected on design: avg +0.109R, t +0.78 (need > 0 and t >= 1.0)",
         "track": null
+      },
+      {
+        "id": "E019",
+        "at": "2026-12-08T03:51:54-05:00",
+        "strategy": "orb_in_play",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "orb_in_play": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "Breakouts follow through only when a name is in play: take the opening-range break only at 1.5x+ the usual volume for the time of day (plain breakouts were flat in the earlier tests).",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 18,
+          "win_rate": 0.167,
+          "avg_r": -0.528,
+          "total_r": -9.51,
+          "day_t": -2.02,
+          "trade_t": -2.27,
+          "by_side": {
+            "long": {
+              "trades": 12,
+              "avg_r": -0.699
+            },
+            "short": {
+              "trades": 6,
+              "avg_r": -0.188
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: only 18 trades (need 20)",
+        "track": null
+      },
+      {
+        "id": "E020",
+        "at": "2026-12-08T03:51:55-05:00",
+        "strategy": "climax_fade",
+        "params": {},
+        "risk": {
+          "min_reward_risk": 1.0
+        },
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "climax_fade": {}
+            }
+          },
+          "risk": {
+            "min_reward_risk": 1.0
+          }
+        },
+        "hypothesis": "A wide bar on 2.5x the usual volume for that time of day, closing at its extreme and already far from VWAP, is forced liquidation; price recovers toward VWAP once the flow is done.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 30,
+          "win_rate": 0.167,
+          "avg_r": -0.28,
+          "total_r": -8.39,
+          "day_t": -0.54,
+          "trade_t": -0.69,
+          "by_side": {
+            "long": {
+              "trades": 17,
+              "avg_r": -0.683
+            },
+            "short": {
+              "trades": 13,
+              "avg_r": 0.248
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.280R, t -0.54 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E021",
+        "at": "2026-12-08T03:51:55-05:00",
+        "strategy": "daily_reversal",
+        "params": {
+          "include_gap": true
+        },
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "daily_reversal": {
+                "include_gap": true
+              }
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "E018 and the gap fade were both positive but weak, and are the same thing seen twice: a relative move since the close two sessions ago. Measuring the move up to today's open (yesterday's move plus the gap) should give a cleaner reversal signal.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 94,
+          "win_rate": 0.574,
+          "avg_r": 0.304,
+          "total_r": 28.53,
+          "day_t": 2.0,
+          "trade_t": 2.47,
+          "by_side": {
+            "long": {
+              "trades": 49,
+              "avg_r": 0.282
+            },
+            "short": {
+              "trades": 45,
+              "avg_r": 0.327
+            }
+          }
+        },
+        "holdout": {
+          "sessions": 20,
+          "trades": 74,
+          "win_rate": 0.5,
+          "avg_r": 0.122,
+          "total_r": 9.05,
+          "day_t": 0.71,
+          "trade_t": 0.92,
+          "by_side": {
+            "long": {
+              "trades": 36,
+              "avg_r": 0.013
+            },
+            "short": {
+              "trades": 38,
+              "avg_r": 0.226
+            }
+          }
+        },
+        "holdout_traded": {
+          "sessions": 20,
+          "return_pct": -0.407,
+          "t": -0.06,
+          "range_5_95": [
+            -6.95,
+            7.79
+          ],
+          "trades": 56,
+          "avg_r": 0.045,
+          "worst_day_pct": -1.2
+        },
+        "verdict": "promoted to forward test as daily_reversal-E021",
+        "track": "daily_reversal-E021",
+        "design_traded": {
+          "sessions": 35,
+          "return_pct": 4.788,
+          "t": 1.2,
+          "range_5_95": [
+            -1.56,
+            12.4
+          ],
+          "trades": 73,
+          "avg_r": 0.279,
+          "worst_day_pct": -0.8
+        }
       }
     ]
   }

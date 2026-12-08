@@ -196,6 +196,11 @@ class SymbolState:
         prior = [p[idx] for p in self._move_profiles if len(p) > idx]
         return fmean(prior) if len(prior) >= min_days else None
 
+    def typical_bar_volume(self, idx: int, min_days: int = 3) -> float | None:
+        """Average volume of bar `idx` (same time of day) over prior sessions."""
+        prior = [p[idx] - (p[idx - 1] if idx else 0.0) for p in self._vol_profiles if len(p) > idx]
+        return fmean(prior) if len(prior) >= min_days else None
+
     def avg_bar_volume(self, exclude_last: bool = True) -> float | None:
         bars = self.bars[:-1] if exclude_last else self.bars
         return fmean(b.volume for b in bars) if bars else None

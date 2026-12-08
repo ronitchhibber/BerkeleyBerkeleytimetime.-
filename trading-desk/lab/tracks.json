@@ -110,5 +110,28 @@
     "hypothesis": "The late reversal may be relative, not just market-wide: the day's three biggest out- and under-performers vs SPY give some of it back in the last half hour (profit taking and rebalancing). Long laggards and short leaders is roughly market-neutral.",
     "registered_at": "2026-12-07T19:52:15-05:00",
     "status": "active"
+  },
+  {
+    "id": "daily_reversal-E021",
+    "experiment": "E021",
+    "strategy": "daily_reversal",
+    "params": {
+      "include_gap": true
+    },
+    "overrides": {
+      "strategy": {
+        "orb_enabled": false,
+        "vwap_enabled": false,
+        "experimental": {
+          "daily_reversal": {
+            "include_gap": true
+          }
+        }
+      },
+      "risk": {}
+    },
+    "hypothesis": "E018 and the gap fade were both positive but weak, and are the same thing seen twice: a relative move since the close two sessions ago. Measuring the move up to today's open (yesterday's move plus the gap) should give a cleaner reversal signal.",
+    "registered_at": "2026-12-08T03:51:55-05:00",
+    "status": "active"
   }
 ]
