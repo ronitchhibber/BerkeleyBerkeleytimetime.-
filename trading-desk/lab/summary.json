@@ -732,9 +732,9 @@
   ],
   "ledger_days": 35,
   "research": {
-    "experiments": 21,
-    "holdout_looks": 5,
-    "promoted": 5,
+    "experiments": 23,
+    "holdout_looks": 6,
+    "promoted": 6,
     "noise_bar_t": 2.5,
     "tracks": [
       {
@@ -801,6 +801,19 @@
         "forward_avg_r": 0.0,
         "design_avg_r": 0.304,
         "holdout_avg_r": 0.122
+      },
+      {
+        "id": "daily_reversal-E022",
+        "status": "active",
+        "registered_at": "2026-12-08T07:51:53-05:00",
+        "hypothesis": "Short-term reversal is documented most strongly at the one-week horizon (Lehmann 1990, Jegadeesh 1990). If E021 is that effect, a name 4%+ ahead of or behind SPY over five sessions should give some back intraday too.",
+        "forward_sessions": 0,
+        "forward_return_pct": 0.0,
+        "forward_t": 0.0,
+        "forward_trades": 0,
+        "forward_avg_r": 0.0,
+        "design_avg_r": 0.186,
+        "holdout_avg_r": 0.108
       }
     ],
     "log": [
@@ -2134,6 +2147,155 @@
           "avg_r": 0.279,
           "worst_day_pct": -0.8
         }
+      },
+      {
+        "id": "E022",
+        "at": "2026-12-08T07:51:53-05:00",
+        "strategy": "daily_reversal",
+        "params": {
+          "include_gap": true,
+          "lookback_days": 5,
+          "min_move_pct": 4.0
+        },
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "daily_reversal": {
+                "include_gap": true,
+                "lookback_days": 5,
+                "min_move_pct": 4.0
+              }
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "Short-term reversal is documented most strongly at the one-week horizon (Lehmann 1990, Jegadeesh 1990). If E021 is that effect, a name 4%+ ahead of or behind SPY over five sessions should give some back intraday too.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 97,
+          "win_rate": 0.557,
+          "avg_r": 0.186,
+          "total_r": 18.07,
+          "day_t": 1.59,
+          "trade_t": 1.64,
+          "by_side": {
+            "long": {
+              "trades": 56,
+              "avg_r": 0.132
+            },
+            "short": {
+              "trades": 41,
+              "avg_r": 0.26
+            }
+          }
+        },
+        "holdout": {
+          "sessions": 20,
+          "trades": 70,
+          "win_rate": 0.529,
+          "avg_r": 0.108,
+          "total_r": 7.57,
+          "day_t": 0.78,
+          "trade_t": 0.87,
+          "by_side": {
+            "long": {
+              "trades": 33,
+              "avg_r": 0.127
+            },
+            "short": {
+              "trades": 37,
+              "avg_r": 0.091
+            }
+          }
+        },
+        "holdout_traded": {
+          "sessions": 20,
+          "return_pct": 2.638,
+          "t": 0.75,
+          "range_5_95": [
+            -2.81,
+            8.51
+          ],
+          "trades": 50,
+          "avg_r": 0.135,
+          "worst_day_pct": -0.99
+        },
+        "verdict": "promoted to forward test as daily_reversal-E022",
+        "track": "daily_reversal-E022",
+        "design_traded": {
+          "sessions": 35,
+          "return_pct": 6.124,
+          "t": 1.48,
+          "range_5_95": [
+            -0.67,
+            13.46
+          ],
+          "trades": 80,
+          "avg_r": 0.229,
+          "worst_day_pct": -1.2
+        }
+      },
+      {
+        "id": "E023",
+        "at": "2026-12-08T07:51:54-05:00",
+        "strategy": "overnight_carry",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "overnight_carry": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "The log shows the last half hour reversing the day's move. If that late flow is institutions finishing orders, it should carry into the next morning: follow yesterday's last-half-hour direction from 9:35.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 214,
+          "win_rate": 0.435,
+          "avg_r": 0.0,
+          "total_r": 0.09,
+          "day_t": 0.0,
+          "trade_t": 0.01,
+          "by_side": {
+            "long": {
+              "trades": 90,
+              "avg_r": -0.147
+            },
+            "short": {
+              "trades": 124,
+              "avg_r": 0.108
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg +0.000R, t +0.00 (need > 0 and t >= 1.0)",
+        "track": null
       }
     ]
   }

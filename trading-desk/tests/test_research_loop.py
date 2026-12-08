@@ -271,3 +271,28 @@ def test_daily_reversal_can_count_the_overnight_gap():
     assert feed(DailyReversal(StrategyConfig(), {}), bars) == []
     out = feed(DailyReversal(StrategyConfig(), {"include_gap": True}), bars)
     assert [(s.symbol, s.side, s.ts.date()) for s in out] == [("GAP", SHORT, d[2])]
+
+
+def test_overnight_carry_follows_yesterdays_last_half_hour():
+    from desk.playbook import OvernightCarry
+
+    d0, d1 = date(2026, 6, 1), date(2026, 6, 2)
+    bars = session("AAA", d0, {0: 100.0, 75: 101.0}) + session("AAA", d1, {0: 101.0})  # late rally of 1%
+    follow = feed(OvernightCarry(StrategyConfig(), {}), bars)
+    fade = feed(OvernightCarry(StrategyConfig(), {"reverse": True}), bars)
+    assert [(s.side, s.ts.date(), s.ts.hour, s.ts.minute) for s in follow] == [(LONG, d1, 9, 35)]
+    assert [s.side for s in fade] == [SHORT]
+
+
+def test_daily_reversal_lookback_measures_over_several_sessions():
+    from desk.playbook import DailyReversal
+
+    d = trading_days(date(2026, 6, 12), 8)
+    bars = []
+    for sym, drift in (("SPY", 0.0), ("RUN", 1.0)):  # RUN gains 1 point a session: +5% over five sessions
+        for i, day in enumerate(d):
+            bars += session(sym, day, {0: 100.0 + drift * i})
+    bars.sort(key=lambda b: (b.ts, b.symbol))
+    assert feed(DailyReversal(StrategyConfig(), {"min_move_pct": 4.0}), bars) == []  # one session is only ~1%
+    out = feed(DailyReversal(StrategyConfig(), {"min_move_pct": 4.0, "lookback_days": 5, "include_gap": True}), bars)
+    assert out and {s.side for s in out} == {SHORT} and min(s.ts.date() for s in out) == d[6]  # needs five full sessions before it

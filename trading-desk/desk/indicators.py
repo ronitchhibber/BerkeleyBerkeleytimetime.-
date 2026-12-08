@@ -87,6 +87,7 @@ class SymbolState:
         self.daily: deque[DayStat] = deque(maxlen=30)
         self._vol_profiles: deque[list[float]] = deque(maxlen=10)
         self._move_profiles: deque[list[float]] = deque(maxlen=14)
+        self.prev_session: list[Bar] = []  # the previous session's bars, for close-to-open ideas
         self.atr: float | None = None
         self.day: date | None = None
         self._reset_session()
@@ -125,6 +126,7 @@ class SymbolState:
             )
         )
         self._vol_profiles.append(list(self._cum_vols))
+        self.prev_session = list(self.bars)
         day_open = self.bars[0].open
         self._move_profiles.append([abs(b.close / day_open - 1.0) for b in self.bars] if day_open > 0 else [])
         self._reset_session()

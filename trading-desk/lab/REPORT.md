@@ -78,7 +78,7 @@ Top and bottom of the tuning window:
 
 ## Strategy research
 
-21 ideas tested so far; 5 cleared the design gate and had the held-back sessions looked at; 5 were promoted to the forward test. With 21 tries, expect the luckiest no-edge idea to score about t = 2.5 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
+23 ideas tested so far; 6 cleared the design gate and had the held-back sessions looked at; 6 were promoted to the forward test. With 23 tries, expect the luckiest no-edge idea to score about t = 2.5 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
 
 ### Forward test of promoted strategies
 
@@ -89,6 +89,7 @@ Top and bottom of the tuning window:
 | `late_momentum-E013` | 2026-12-07 | 0 | +0.00% | +0.00 | 0 | n/a | +0.102 | +0.123 |
 | `rel_strength-E014` | 2026-12-07 | 0 | +0.00% | +0.00 | 0 | n/a | +0.062 | +0.018 |
 | `daily_reversal-E021` | 2026-12-08 | 0 | +0.00% | +0.00 | 0 | n/a | +0.304 | +0.122 |
+| `daily_reversal-E022` | 2026-12-08 | 0 | +0.00% | +0.00 | 0 | n/a | +0.186 | +0.108 |
 
 Each track trades its own simulated account under the default hard limits, from the first session after it was registered.
 
@@ -117,3 +118,5 @@ Each track trades its own simulated account under the default hard limits, from 
 | E019 | orb_in_play | defaults | 18, -0.528, -2.02 | not looked at | rejected on design: only 18 trades (need 20) |
 | E020 | climax_fade | defaults; risk: min_reward_risk=1.0 | 30, -0.280, -0.54 | not looked at | rejected on design: avg -0.280R, t -0.54 (need > 0 and t >= 1.0) |
 | E021 | daily_reversal | include_gap=True | 94, +0.304, +2.00 | 74, +0.122 | promoted to forward test as daily_reversal-E021 |
+| E022 | daily_reversal | include_gap=True, lookback_days=5, min_move_pct=4.0 | 97, +0.186, +1.59 | 70, +0.108 | promoted to forward test as daily_reversal-E022 |
+| E023 | overnight_carry | defaults | 214, +0.000, +0.00 | not looked at | rejected on design: avg +0.000R, t +0.00 (need > 0 and t >= 1.0) |

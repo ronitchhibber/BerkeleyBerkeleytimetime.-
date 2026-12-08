@@ -424,16 +424,19 @@ class DailyReversal(Experimental):
 
     name = "daily_reversal"
     DEFAULTS = {"min_move_pct": 2.0, "benchmark": "SPY", "stop_datr": 0.5, "target_r": 3.0,
-                "include_gap": False}  # True: measure up to today's open, so the overnight gap counts too
+                "include_gap": False,  # True: measure up to today's open, so the overnight gap counts too
+                "lookback_days": 1}  # sessions the move is measured over
 
     def _yesterday(self, state: SymbolState) -> float | None:
-        if len(state.daily) < 2 or state.daily[-2].close <= 0:
+        back = self.p["lookback_days"] + 1
+        if len(state.daily) < back or state.daily[-back].close <= 0:
             return None
+        base = state.daily[-back].close
         if self.p["include_gap"]:
             if not state.bars:
                 return None
-            return (state.bars[0].open / state.daily[-2].close - 1.0) * 100.0
-        return (state.daily[-1].close / state.daily[-2].close - 1.0) * 100.0
+            return (state.bars[0].open / base - 1.0) * 100.0
+        return (state.daily[-1].close / base - 1.0) * 100.0
 
     def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
         p = self.p
@@ -451,8 +454,31 @@ class DailyReversal(Experimental):
         dist = p["stop_datr"] * st.daily_atr
         return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
                              f"{excess:+.2f}% vs {p['benchmark']} "
-                             + ("from the close two sessions ago to today's open" if p["include_gap"] else "yesterday")
+                             + (f"over the last {p['lookback_days']} session(s)" + (" and the overnight gap" if p["include_gap"] else ""))
                              + "; fading it today")]
+
+
+class OvernightCarry(Experimental):
+    """Closing flow carries over: the direction of yesterday's last half hour (where
+    institutions finish their orders) continues the next morning."""
+
+    name = "overnight_carry"
+    DEFAULTS = {"last_bars": 6, "min_move_pct": 0.15, "stop_datr": 0.5, "target_r": 3.0, "reverse": False}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        prev = st.prev_session
+        if len(st.bars) != 1 or len(prev) < 70 or not st.daily_atr:  # skip after a shortened session
+            return []
+        late = (prev[-1].close / prev[-p["last_bars"]].open - 1.0) * 100.0
+        if abs(late) < p["min_move_pct"]:
+            return []
+        side = LONG if (late > 0) != p["reverse"] else SHORT
+        sign = 1 if side == LONG else -1
+        dist = p["stop_datr"] * st.daily_atr
+        return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                             f"yesterday's last half hour moved {late:+.2f}%; "
+                             + ("fading" if p["reverse"] else "following") + " it today")]
 
 
 class OrbInPlay(Experimental):
@@ -510,5 +536,5 @@ class ClimaxFade(Experimental):
 REGISTRY = {
     cls.name: cls
     for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
-                NarrowOrb, VwapFlip, DailyReversal, OrbInPlay, ClimaxFade)
+                NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, OrbInPlay, ClimaxFade)
 }
