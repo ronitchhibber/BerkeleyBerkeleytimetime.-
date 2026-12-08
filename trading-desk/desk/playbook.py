@@ -225,13 +225,45 @@ class GapFade(Experimental):
         return []
 
 
+class OpenFade(Experimental):
+    """Opening overreaction: a first bar far larger than the usual opening move is
+    partly given back as liquidity arrives; trade back toward the open."""
+
+    name = "open_fade"
+    DEFAULTS = {"bars": 1, "min_move_sigma": 1.5, "buffer_atr": 0.5, "min_rr": 1.0}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        if len(st.bars) != p["bars"]:
+            return []
+        sigma, atr, day_open = st.noise(p["bars"] - 1), st.atr or 0.0, st.bars[0].open
+        if sigma is None or sigma <= 0 or atr <= 0:
+            return []
+        move = bar.close / day_open - 1.0
+        if abs(move) < p["min_move_sigma"] * sigma:
+            return []
+        if move > 0:
+            stop = max(b.high for b in st.bars) + p["buffer_atr"] * atr
+            if (bar.close - day_open) >= p["min_rr"] * (stop - bar.close):
+                return [self._signal(st, bar, SHORT, stop, day_open,
+                                     f"opened with a {move * 100:+.2f}% bar, {abs(move) / sigma:.1f}x the usual; fading back to the open")]
+        else:
+            stop = min(b.low for b in st.bars) - p["buffer_atr"] * atr
+            if (day_open - bar.close) >= p["min_rr"] * (bar.close - stop):
+                return [self._signal(st, bar, LONG, stop, day_open,
+                                     f"opened with a {move * 100:+.2f}% bar, {abs(move) / sigma:.1f}x the usual; fading back to the open")]
+        return []
+
+
 class RelStrength(Experimental):
     """Cross-sectional intraday momentum: mid-morning, buy the names outrunning the
-    benchmark and short the laggards, in the direction the benchmark is trading."""
+    benchmark and short the laggards, in the direction the benchmark is trading.
+    With `reverse`, the opposite bet (leaders give back, laggards catch up), which is
+    roughly market-neutral; `basis` "prev_close" measures from yesterday's close."""
 
     name = "rel_strength"
     DEFAULTS = {"at": "10:30", "n": 2, "benchmark": "SPY", "market_filter": True, "stop_datr": 0.35,
-                "target_r": 4.0, "min_excess_pct": 0.3}
+                "target_r": 4.0, "min_excess_pct": 0.3, "reverse": False, "basis": "open"}
 
     def __init__(self, cfg, params=None):
         super().__init__(cfg, params)
@@ -243,23 +275,30 @@ class RelStrength(Experimental):
         bench = self.states.get(p["benchmark"])
         if bench is None or not bench.bars or bench.bars[-1].ts != ts or bench.vwap is None:
             return {}
-        bench_ret = bench.bars[-1].close / bench.bars[0].open - 1.0
+        def since(state) -> float | None:
+            ref = state.prev_close if p["basis"] == "prev_close" else state.bars[0].open
+            return state.bars[-1].close / ref - 1.0 if ref else None
+
+        bench_ret = since(bench)
+        if bench_ret is None:
+            return {}
         excess = {}
         for symbol, st in self.states.items():
-            if symbol == p["benchmark"] or not st.bars or st.bars[-1].ts != ts:
+            if symbol == p["benchmark"] or not st.bars or st.bars[-1].ts != ts or since(st) is None:
                 continue
-            excess[symbol] = (st.bars[-1].close / st.bars[0].open - 1.0 - bench_ret) * 100.0
+            excess[symbol] = (since(st) - bench_ret) * 100.0
         ranked = sorted(excess, key=lambda s: (excess[s], s))
         market_up = bench.bars[-1].close > bench.vwap
         picks: dict[str, tuple[str, float]] = {}
+        with_leaders, with_laggards = (SHORT, LONG) if p["reverse"] else (LONG, SHORT)
         if market_up or not p["market_filter"]:
             for s in ranked[::-1][: p["n"]]:
                 if excess[s] >= p["min_excess_pct"]:
-                    picks[s] = (LONG, excess[s])
+                    picks[s] = (with_leaders, excess[s])
         if not market_up or not p["market_filter"]:
             for s in ranked[: p["n"]]:
                 if excess[s] <= -p["min_excess_pct"]:
-                    picks[s] = (SHORT, excess[s])
+                    picks[s] = (with_laggards, excess[s])
         return picks
 
     def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
@@ -275,7 +314,8 @@ class RelStrength(Experimental):
         dist = p["stop_datr"] * st.daily_atr
         sign = 1 if side == LONG else -1
         return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
-                             f"{excess:+.2f}% vs {p['benchmark']} since the open; holding the leader/laggard into the close")]
+                             f"{excess:+.2f}% vs {p['benchmark']} on the day; "
+                             + ("fading" if p["reverse"] else "holding") + " the leader/laggard into the close")]
 
 
 class PriorDayBreak(Experimental):
@@ -330,5 +370,5 @@ class MarketAligned(Experimental):
 
 REGISTRY = {
     cls.name: cls
-    for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, RelStrength, PriorDayBreak, MarketAligned)
+    for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned)
 }

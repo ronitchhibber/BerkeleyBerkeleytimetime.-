@@ -59,9 +59,9 @@ def test_unknown_names_and_parameters_are_refused():
         build_strategies(cfg)
 
 
-def session(symbol, day, closes):
+def session(symbol, day, closes, open_=None):
     """One session of 78 bars from a list of (bar index -> close) anchor points, flat in between."""
-    out, price = [], closes[0]
+    out, price = [], closes[0] if open_ is None else open_
     t0 = datetime(day.year, day.month, day.day, 9, 30, tzinfo=ET)
     for i in range(78):
         nxt = closes.get(i, price)
@@ -197,3 +197,30 @@ def test_retired_tracks_stop_being_scored_but_keep_their_rows(tmp_path):
     assert len(read_jsonl(tmp_path / "tracks_ledger.jsonl")) == 1
     with pytest.raises(ValueError, match="no track named"):
         experiments.retire_track(tmp_path, "nope", "x", registered)
+
+
+def test_relative_strength_reverse_shorts_the_leader_and_buys_the_laggard():
+    from desk.playbook import RelStrength
+
+    d0, d1 = date(2026, 6, 1), date(2026, 6, 2)
+    bars = []
+    for sym, late in (("SPY", 100.0), ("UPP", 102.0), ("DWN", 98.0), ("MID", 100.1)):
+        bars += session(sym, d0, {0: 100.0}) + session(sym, d1, {0: 100.0, 60: late})
+    bars.sort(key=lambda b: (b.ts, b.symbol))
+    params = {"at": "15:30", "n": 1, "market_filter": False, "min_excess_pct": 0.5, "basis": "prev_close"}
+    follow = {s.symbol: s.side for s in feed(RelStrength(StrategyConfig(), params), bars)}
+    fade = {s.symbol: s.side for s in feed(RelStrength(StrategyConfig(), {**params, "reverse": True}), bars)}
+    assert follow == {"UPP": LONG, "DWN": SHORT}
+    assert fade == {"UPP": SHORT, "DWN": LONG}
+
+
+def test_open_fade_needs_an_unusually_large_first_bar():
+    from desk.playbook import OpenFade
+
+    days = trading_days(date(2026, 6, 12), 8)
+    quiet = [b for d in days[:-1] for b in session("AAA", d, {0: 100.1}, open_=100.0)]
+    big = session("AAA", days[-1], {0: 101.0}, open_=100.0)   # first bar closes +1%, ten times the usual
+    small = session("AAA", days[-1], {0: 100.1}, open_=100.0)
+    out = feed(OpenFade(StrategyConfig(), {}), quiet + big)
+    assert [(s.side, s.ts.hour, s.ts.minute, s.target) for s in out] == [(SHORT, 9, 35, 100.0)]
+    assert feed(OpenFade(StrategyConfig(), {}), quiet + small) == []

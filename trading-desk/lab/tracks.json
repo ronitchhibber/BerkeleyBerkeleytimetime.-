@@ -46,5 +46,69 @@
     "hypothesis": "If E009 is hedging flow (dealers long gamma lean against the day's move), the whole day's move from the prior close should be a better thing to fade at 15:30 than the first half hour alone.",
     "registered_at": "2026-12-07T16:49:06-05:00",
     "status": "active"
+  },
+  {
+    "id": "late_momentum-E013",
+    "experiment": "E013",
+    "strategy": "late_momentum",
+    "params": {
+      "reverse": true,
+      "basis": "day",
+      "min_move_pct": 0.5
+    },
+    "overrides": {
+      "strategy": {
+        "orb_enabled": false,
+        "vwap_enabled": false,
+        "experimental": {
+          "late_momentum": {
+            "reverse": true,
+            "basis": "day",
+            "min_move_pct": 0.5
+          }
+        }
+      },
+      "risk": {}
+    },
+    "hypothesis": "If the E012 reversal is hedging flow, the flow scales with the size of the day's move while costs stay fixed: fading only days that moved 0.5%+ should earn more per trade than fading every day.",
+    "registered_at": "2026-12-07T19:52:14-05:00",
+    "status": "active"
+  },
+  {
+    "id": "rel_strength-E014",
+    "experiment": "E014",
+    "strategy": "rel_strength",
+    "params": {
+      "at": "15:30",
+      "n": 3,
+      "market_filter": false,
+      "min_excess_pct": 0.5,
+      "reverse": true,
+      "basis": "prev_close",
+      "stop_datr": 0.25,
+      "target_r": 3.0
+    },
+    "overrides": {
+      "strategy": {
+        "orb_enabled": false,
+        "vwap_enabled": false,
+        "experimental": {
+          "rel_strength": {
+            "at": "15:30",
+            "n": 3,
+            "market_filter": false,
+            "min_excess_pct": 0.5,
+            "reverse": true,
+            "basis": "prev_close",
+            "stop_datr": 0.25,
+            "target_r": 3.0
+          }
+        }
+      },
+      "risk": {}
+    },
+    "hypothesis": "The late reversal may be relative, not just market-wide: the day's three biggest out- and under-performers vs SPY give some of it back in the last half hour (profit taking and rebalancing). Long laggards and short leaders is roughly market-neutral.",
+    "registered_at": "2026-12-07T19:52:15-05:00",
+    "status": "active"
   }
 ]

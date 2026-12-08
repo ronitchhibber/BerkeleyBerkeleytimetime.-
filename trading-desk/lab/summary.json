@@ -732,10 +732,10 @@
   ],
   "ledger_days": 35,
   "research": {
-    "experiments": 12,
-    "holdout_looks": 2,
-    "promoted": 2,
-    "noise_bar_t": 2.2,
+    "experiments": 15,
+    "holdout_looks": 4,
+    "promoted": 4,
+    "noise_bar_t": 2.3,
     "tracks": [
       {
         "id": "late_momentum-E009",
@@ -762,6 +762,32 @@
         "forward_avg_r": 0.0,
         "design_avg_r": 0.067,
         "holdout_avg_r": 0.106
+      },
+      {
+        "id": "late_momentum-E013",
+        "status": "active",
+        "registered_at": "2026-12-07T19:52:14-05:00",
+        "hypothesis": "If the E012 reversal is hedging flow, the flow scales with the size of the day's move while costs stay fixed: fading only days that moved 0.5%+ should earn more per trade than fading every day.",
+        "forward_sessions": 0,
+        "forward_return_pct": 0.0,
+        "forward_t": 0.0,
+        "forward_trades": 0,
+        "forward_avg_r": 0.0,
+        "design_avg_r": 0.102,
+        "holdout_avg_r": 0.123
+      },
+      {
+        "id": "rel_strength-E014",
+        "status": "active",
+        "registered_at": "2026-12-07T19:52:15-05:00",
+        "hypothesis": "The late reversal may be relative, not just market-wide: the day's three biggest out- and under-performers vs SPY give some of it back in the last half hour (profit taking and rebalancing). Long laggards and short leaders is roughly market-neutral.",
+        "forward_sessions": 0,
+        "forward_return_pct": 0.0,
+        "forward_t": 0.0,
+        "forward_trades": 0,
+        "forward_avg_r": 0.0,
+        "design_avg_r": 0.062,
+        "holdout_avg_r": 0.018
       }
     ],
     "log": [
@@ -1484,6 +1510,268 @@
           "avg_r": 0.039,
           "worst_day_pct": -0.3
         }
+      },
+      {
+        "id": "E013",
+        "at": "2026-12-07T19:52:14-05:00",
+        "strategy": "late_momentum",
+        "params": {
+          "reverse": true,
+          "basis": "day",
+          "min_move_pct": 0.5
+        },
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "late_momentum": {
+                "reverse": true,
+                "basis": "day",
+                "min_move_pct": 0.5
+              }
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "If the E012 reversal is hedging flow, the flow scales with the size of the day's move while costs stay fixed: fading only days that moved 0.5%+ should earn more per trade than fading every day.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 268,
+          "win_rate": 0.549,
+          "avg_r": 0.102,
+          "total_r": 27.45,
+          "day_t": 1.69,
+          "trade_t": 2.89,
+          "by_side": {
+            "long": {
+              "trades": 134,
+              "avg_r": -0.009
+            },
+            "short": {
+              "trades": 134,
+              "avg_r": 0.214
+            }
+          }
+        },
+        "holdout": {
+          "sessions": 20,
+          "trades": 158,
+          "win_rate": 0.658,
+          "avg_r": 0.123,
+          "total_r": 19.38,
+          "day_t": 1.72,
+          "trade_t": 3.26,
+          "by_side": {
+            "long": {
+              "trades": 96,
+              "avg_r": 0.158
+            },
+            "short": {
+              "trades": 62,
+              "avg_r": 0.068
+            }
+          }
+        },
+        "holdout_traded": {
+          "sessions": 20,
+          "return_pct": 1.53,
+          "t": 1.42,
+          "range_5_95": [
+            -0.23,
+            3.26
+          ],
+          "trades": 57,
+          "avg_r": 0.053,
+          "worst_day_pct": -0.51
+        },
+        "verdict": "promoted to forward test as late_momentum-E013",
+        "track": "late_momentum-E013",
+        "design_traded": {
+          "sessions": 35,
+          "return_pct": 1.211,
+          "t": 0.96,
+          "range_5_95": [
+            -0.78,
+            3.35
+          ],
+          "trades": 105,
+          "avg_r": 0.065,
+          "worst_day_pct": -0.28
+        }
+      },
+      {
+        "id": "E014",
+        "at": "2026-12-07T19:52:15-05:00",
+        "strategy": "rel_strength",
+        "params": {
+          "at": "15:30",
+          "n": 3,
+          "market_filter": false,
+          "min_excess_pct": 0.5,
+          "reverse": true,
+          "basis": "prev_close",
+          "stop_datr": 0.25,
+          "target_r": 3.0
+        },
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "rel_strength": {
+                "at": "15:30",
+                "n": 3,
+                "market_filter": false,
+                "min_excess_pct": 0.5,
+                "reverse": true,
+                "basis": "prev_close",
+                "stop_datr": 0.25,
+                "target_r": 3.0
+              }
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "The late reversal may be relative, not just market-wide: the day's three biggest out- and under-performers vs SPY give some of it back in the last half hour (profit taking and rebalancing). Long laggards and short leaders is roughly market-neutral.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 167,
+          "win_rate": 0.509,
+          "avg_r": 0.062,
+          "total_r": 10.42,
+          "day_t": 1.32,
+          "trade_t": 1.33,
+          "by_side": {
+            "long": {
+              "trades": 83,
+              "avg_r": -0.013
+            },
+            "short": {
+              "trades": 84,
+              "avg_r": 0.137
+            }
+          }
+        },
+        "holdout": {
+          "sessions": 20,
+          "trades": 96,
+          "win_rate": 0.552,
+          "avg_r": 0.018,
+          "total_r": 1.7,
+          "day_t": 0.4,
+          "trade_t": 0.38,
+          "by_side": {
+            "long": {
+              "trades": 50,
+              "avg_r": 0.055
+            },
+            "short": {
+              "trades": 46,
+              "avg_r": -0.023
+            }
+          }
+        },
+        "holdout_traded": {
+          "sessions": 20,
+          "return_pct": 0.077,
+          "t": 0.08,
+          "range_5_95": [
+            -1.65,
+            1.77
+          ],
+          "trades": 57,
+          "avg_r": -0.09,
+          "worst_day_pct": -0.51
+        },
+        "verdict": "promoted to forward test as rel_strength-E014",
+        "track": "rel_strength-E014",
+        "design_traded": {
+          "sessions": 35,
+          "return_pct": -0.359,
+          "t": -0.37,
+          "range_5_95": [
+            -1.84,
+            1.18
+          ],
+          "trades": 104,
+          "avg_r": -0.027,
+          "worst_day_pct": -0.33
+        }
+      },
+      {
+        "id": "E015",
+        "at": "2026-12-07T19:52:15-05:00",
+        "strategy": "open_fade",
+        "params": {},
+        "risk": {
+          "min_reward_risk": 1.0
+        },
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "open_fade": {}
+            }
+          },
+          "risk": {
+            "min_reward_risk": 1.0
+          }
+        },
+        "hypothesis": "A first 5-minute bar 1.5x larger than the usual opening move is an overreaction to the opening auction; as liquidity arrives price trades back to the open.",
+        "design_window": [
+          "2026-09-21",
+          "2026-11-06"
+        ],
+        "holdout_window": [
+          "2026-11-09",
+          "2026-12-07"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 94,
+          "win_rate": 0.255,
+          "avg_r": -0.096,
+          "total_r": -9.0,
+          "day_t": -0.52,
+          "trade_t": -0.48,
+          "by_side": {
+            "long": {
+              "trades": 48,
+              "avg_r": -0.05
+            },
+            "short": {
+              "trades": 46,
+              "avg_r": -0.144
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.096R, t -0.52 (need > 0 and t >= 1.0)",
+        "track": null
       }
     ]
   }

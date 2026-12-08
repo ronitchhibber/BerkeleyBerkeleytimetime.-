@@ -78,7 +78,7 @@ Top and bottom of the tuning window:
 
 ## Strategy research
 
-12 ideas tested so far; 2 cleared the design gate and had the held-back sessions looked at; 2 were promoted to the forward test. With 12 tries, expect the luckiest no-edge idea to score about t = 2.2 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
+15 ideas tested so far; 4 cleared the design gate and had the held-back sessions looked at; 4 were promoted to the forward test. With 15 tries, expect the luckiest no-edge idea to score about t = 2.3 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
 
 ### Forward test of promoted strategies
 
@@ -86,6 +86,8 @@ Top and bottom of the tuning window:
 |---|---|---|---|---|---|---|---|---|
 | `late_momentum-E009` | 2026-12-07 | 0 | +0.00% | +0.00 | 0 | n/a | +0.089 | +0.055 |
 | `late_momentum-E012` | 2026-12-07 | 0 | +0.00% | +0.00 | 0 | n/a | +0.067 | +0.106 |
+| `late_momentum-E013` | 2026-12-07 | 0 | +0.00% | +0.00 | 0 | n/a | +0.102 | +0.123 |
+| `rel_strength-E014` | 2026-12-07 | 0 | +0.00% | +0.00 | 0 | n/a | +0.062 | +0.018 |
 
 Each track trades its own simulated account under the default hard limits, from the first session after it was registered.
 
@@ -105,3 +107,6 @@ Each track trades its own simulated account under the default hard limits, from 
 | E010 | late_momentum | reverse=True, at=10:00, stop_datr=0.5 | 334, -0.113, -1.39 | not looked at | rejected on design: avg -0.113R, t -1.39 (need > 0 and t >= 1.0) |
 | E011 | gap_fade | min_gap_pct=0.5; risk: min_reward_risk=1.0 | 45, +0.045, +0.22 | not looked at | rejected on design: avg +0.045R, t +0.22 (need > 0 and t >= 1.0) |
 | E012 | late_momentum | reverse=True, basis=day | 333, +0.067, +1.24 | 182, +0.106 | promoted to forward test as late_momentum-E012 |
+| E013 | late_momentum | reverse=True, basis=day, min_move_pct=0.5 | 268, +0.102, +1.69 | 158, +0.123 | promoted to forward test as late_momentum-E013 |
+| E014 | rel_strength | at=15:30, n=3, market_filter=False, min_excess_pct=0.5, reverse=True, basis=prev_close, stop_datr=0.25, target_r=3.0 | 167, +0.062, +1.32 | 96, +0.018 | promoted to forward test as rel_strength-E014 |
+| E015 | open_fade | defaults; risk: min_reward_risk=1.0 | 94, -0.096, -0.52 | not looked at | rejected on design: avg -0.096R, t -0.52 (need > 0 and t >= 1.0) |
