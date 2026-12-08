@@ -4,7 +4,7 @@ Six Grok Bot templates for a day-trading research desk, plus a Python bot that t
 
 It lives in its own folder and shares nothing with the Berkeleytime app in the rest of this repository.
 
-**Status, plainly.** The bot runs end to end offline and has 165 passing tests. It has been replayed over recent real 5-minute bars with simulated fills (see Part 3 and `lab/REPORT.md`); it has not been run against the xAI API or an Alpaca account. The strategies are standard textbook setups, and on the real sessions tested so far their results are not distinguishable from chance. Treat it as a paper-trading system until your own results say otherwise. Nothing here is financial advice.
+**Status, plainly.** The bot runs end to end offline and has 171 passing tests. It has been replayed over recent real 5-minute bars with simulated fills (see Part 3 and `lab/REPORT.md`); it has not been run against the xAI API or an Alpaca account. The strategies are standard textbook setups, and on the real sessions tested so far their results are not distinguishable from chance. Treat it as a paper-trading system until your own results say otherwise. Nothing here is financial advice.
 
 ## Quick start (no keys needed)
 
@@ -191,7 +191,7 @@ desk/
   experiments.py      experiment gates, experiment log, forward-test tracks
   cli.py              the commands above
 lab/                  forward-test ledger, locked settings and the latest report (written by `desk lab`)
-tests/                165 tests
+tests/                171 tests
 ```
 
 Each run writes `trades.jsonl`, `decisions.jsonl` (every signal with the stage and reason it was accepted or turned down), `equity.jsonl` and `report.md` under `runs/`. The seats' outputs and the Desk Lead's accumulated lessons go under `workspace/`.

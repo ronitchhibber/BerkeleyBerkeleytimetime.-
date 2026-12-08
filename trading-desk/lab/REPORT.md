@@ -78,7 +78,7 @@ Top and bottom of the tuning window:
 
 ## Strategy research
 
-15 ideas tested so far; 4 cleared the design gate and had the held-back sessions looked at; 4 were promoted to the forward test. With 15 tries, expect the luckiest no-edge idea to score about t = 2.3 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
+18 ideas tested so far; 4 cleared the design gate and had the held-back sessions looked at; 4 were promoted to the forward test. With 18 tries, expect the luckiest no-edge idea to score about t = 2.4 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
 
 ### Forward test of promoted strategies
 
@@ -110,3 +110,6 @@ Each track trades its own simulated account under the default hard limits, from 
 | E013 | late_momentum | reverse=True, basis=day, min_move_pct=0.5 | 268, +0.102, +1.69 | 158, +0.123 | promoted to forward test as late_momentum-E013 |
 | E014 | rel_strength | at=15:30, n=3, market_filter=False, min_excess_pct=0.5, reverse=True, basis=prev_close, stop_datr=0.25, target_r=3.0 | 167, +0.062, +1.32 | 96, +0.018 | promoted to forward test as rel_strength-E014 |
 | E015 | open_fade | defaults; risk: min_reward_risk=1.0 | 94, -0.096, -0.52 | not looked at | rejected on design: avg -0.096R, t -0.52 (need > 0 and t >= 1.0) |
+| E016 | narrow_orb | defaults | 14, +0.048, +0.15 | not looked at | rejected on design: only 14 trades (need 20) |
+| E017 | vwap_flip | defaults | 144, -0.000, -0.00 | not looked at | rejected on design: avg -0.000R, t -0.00 (need > 0 and t >= 1.0) |
+| E018 | daily_reversal | defaults | 73, +0.109, +0.78 | not looked at | rejected on design: avg +0.109R, t +0.78 (need > 0 and t >= 1.0) |

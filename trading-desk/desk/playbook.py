@@ -368,7 +368,89 @@ class MarketAligned(Experimental):
         return [s for s in signals if (s.side == LONG and up) or (s.side == SHORT and down)]
 
 
+class NarrowOrb(Experimental):
+    """Compression then expansion: take the opening-range breakout only when the
+    opening range is narrow for this name, where a break has room to run."""
+
+    name = "narrow_orb"
+    DEFAULTS = {"max_width_datr": 0.25}
+
+    def __init__(self, cfg, params=None):
+        super().__init__(cfg, params)
+        self.inner = OpeningRangeBreakout(cfg)
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        signals = self.inner.on_bar(st, bar)
+        if not signals or not st.daily_atr:
+            return []
+        if (st.or_high - st.or_low) > self.p["max_width_datr"] * st.daily_atr:
+            return []
+        return signals
+
+
+class VwapFlip(Experimental):
+    """Intraday change of control: after a morning spent almost entirely on one side
+    of VWAP, the first close through it marks the other side taking over."""
+
+    name = "vwap_flip"
+    DEFAULTS = {"first": "11:00", "last": "14:30", "min_side_frac": 0.8, "min_bars": 18, "r": 2.0}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        close_time = bar.end(st.tf_minutes).time()
+        n = len(st.bars)
+        atr = st.atr or 0.0
+        if not (self._t("first") <= close_time <= self._t("last")) or n <= p["min_bars"] or atr <= 0 or st.vwap is None:
+            return []
+        prior = list(zip(st.bars[:-1], st.vwap_hist[:-1]))
+        below = sum(b.close < v for b, v in prior) / len(prior)
+        above = sum(b.close > v for b, v in prior) / len(prior)
+        prev, prev_vwap = prior[-1]
+        recent = st.bars[-3:]
+        if below >= p["min_side_frac"] and prev.close <= prev_vwap and bar.close > st.vwap and self._once(st, "long"):
+            dist = _clamp_stop_distance(bar.close - (min(b.low for b in recent) - 0.1 * atr), atr, self.cfg)
+            return [self._signal(st, bar, LONG, bar.close - dist, bar.close + p["r"] * dist,
+                                 f"first close above VWAP after {below * 100:.0f}% of the session below it")]
+        if above >= p["min_side_frac"] and prev.close >= prev_vwap and bar.close < st.vwap and self._once(st, "short"):
+            dist = _clamp_stop_distance((max(b.high for b in recent) + 0.1 * atr) - bar.close, atr, self.cfg)
+            return [self._signal(st, bar, SHORT, bar.close + dist, bar.close - p["r"] * dist,
+                                 f"first close below VWAP after {above * 100:.0f}% of the session above it")]
+        return []
+
+
+class DailyReversal(Experimental):
+    """Short-term reversal: a name that beat or trailed the benchmark by a wide margin
+    yesterday tends to give some back the next session; trade that intraday."""
+
+    name = "daily_reversal"
+    DEFAULTS = {"min_move_pct": 2.0, "benchmark": "SPY", "stop_datr": 0.5, "target_r": 3.0}
+
+    @staticmethod
+    def _yesterday(state: SymbolState) -> float | None:
+        if len(state.daily) < 2 or state.daily[-2].close <= 0:
+            return None
+        return (state.daily[-1].close / state.daily[-2].close - 1.0) * 100.0
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        if len(st.bars) != 1 or st.symbol == p["benchmark"] or not st.daily_atr:
+            return []
+        bench = self.states.get(p["benchmark"])
+        own, market = self._yesterday(st), self._yesterday(bench) if bench is not None else None
+        if own is None or market is None:
+            return []
+        excess = own - market
+        if abs(excess) < p["min_move_pct"]:
+            return []
+        side = SHORT if excess > 0 else LONG
+        sign = 1 if side == LONG else -1
+        dist = p["stop_datr"] * st.daily_atr
+        return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                             f"{excess:+.2f}% vs {p['benchmark']} yesterday; fading it today")]
+
+
 REGISTRY = {
     cls.name: cls
-    for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned)
+    for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
+                NarrowOrb, VwapFlip, DailyReversal)
 }

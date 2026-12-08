@@ -224,3 +224,37 @@ def test_open_fade_needs_an_unusually_large_first_bar():
     out = feed(OpenFade(StrategyConfig(), {}), quiet + big)
     assert [(s.side, s.ts.hour, s.ts.minute, s.target) for s in out] == [(SHORT, 9, 35, 100.0)]
     assert feed(OpenFade(StrategyConfig(), {}), quiet + small) == []
+
+
+def test_daily_reversal_fades_yesterdays_outlier_and_skips_the_benchmark():
+    from desk.playbook import DailyReversal
+
+    d = [date(2026, 6, 1), date(2026, 6, 2), date(2026, 6, 3)]
+    bars = []
+    for sym, day2_close in (("SPY", 100.0), ("UPP", 103.0), ("DWN", 97.0), ("MID", 100.5)):
+        bars += session(sym, d[0], {0: 100.0}) + session(sym, d[1], {0: 100.0, 70: day2_close})
+        bars += session(sym, d[2], {0: day2_close})
+    bars.sort(key=lambda b: (b.ts, b.symbol))
+    out = {(s.symbol, s.ts.date()): s.side for s in feed(DailyReversal(StrategyConfig(), {}), bars)}
+    assert out == {("UPP", d[2]): SHORT, ("DWN", d[2]): LONG}
+
+
+def test_narrow_orb_is_a_strict_subset_of_orb_signals():
+    from desk.playbook import NarrowOrb
+    from desk.strategies import OpeningRangeBreakout
+
+    bars = generate_bars(SYMBOLS, trading_days(date(2026, 6, 26), 25), seed=3, trend_prob=0.3)
+    key = lambda s: (s.symbol, s.ts, s.side)  # noqa: E731
+    every = {key(s) for s in feed(OpeningRangeBreakout(StrategyConfig()), bars)}
+    narrow = {key(s) for s in feed(NarrowOrb(StrategyConfig(), {}), bars)}
+    assert narrow and narrow < every
+
+
+def test_vwap_flip_fires_on_the_first_cross_after_a_one_sided_morning():
+    from desk.playbook import VwapFlip
+
+    d0, d1 = date(2026, 6, 1), date(2026, 6, 2)
+    # Opens at 100, sits at 99 all morning (below VWAP), then closes at 100.5 at bar 30 (12:05).
+    bars = session("AAA", d0, {0: 100.0}) + session("AAA", d1, {0: 99.0, 30: 100.5}, open_=100.0)
+    out = feed(VwapFlip(StrategyConfig(), {}), bars)
+    assert [(s.side, s.ts.hour, s.ts.minute) for s in out] == [(LONG, 12, 5)]
