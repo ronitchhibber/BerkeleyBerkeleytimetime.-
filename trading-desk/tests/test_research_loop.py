@@ -309,3 +309,24 @@ def test_pair_revert_shorts_the_leader_and_buys_the_laggard_once():
     bars.sort(key=lambda b: (b.ts, b.symbol))
     out = feed(PairRevert(StrategyConfig(), {"pairs": [["LEAD", "LAGG"]]}), bars)
     assert [(s.symbol, s.side, s.ts.hour, s.ts.minute) for s in out] == [("LAGG", LONG, 10, 30), ("LEAD", SHORT, 10, 30)]
+
+
+def test_pdh_fail_fades_a_break_that_comes_straight_back_and_leaves_one_that_holds():
+    from desk.playbook import PriorDayFail
+
+    d0, d1 = date(2026, 6, 1), date(2026, 6, 2)
+    flat = session("AAA", d0, {0: 100.0})                       # yesterday: high 100.05, low 99.95
+    failed = session("AAA", d1, {0: 100.0, 5: 100.5, 7: 99.9})  # closes above the high, back inside two bars later
+    held = session("AAA", d1, {0: 100.0, 5: 100.5, 20: 99.9})   # stays above for over an hour first
+    gapped = session("AAA", d1, {0: 100.5, 3: 99.9}, open_=100.5)  # opened above the high: a gap, not a break
+    out = feed(PriorDayFail(StrategyConfig(), {}), flat + failed)
+    assert [(s.side, s.ts.hour, s.ts.minute) for s in out] == [(SHORT, 10, 10)]
+    assert out[0].stop > out[0].entry and out[0].entry - out[0].target == pytest.approx(2.0 * (out[0].stop - out[0].entry))
+    assert feed(PriorDayFail(StrategyConfig(), {}), flat + held) == []
+    assert feed(PriorDayFail(StrategyConfig(), {}), flat + gapped) == []
+    mirror = session("AAA", d1, {0: 100.0, 5: 99.5, 7: 100.1})
+    assert [(s.side, s.ts.hour, s.ts.minute) for s in feed(PriorDayFail(StrategyConfig(), {}), flat + mirror)] == [(LONG, 10, 10)]
+    retest = feed(PriorDayFail(StrategyConfig(), {"reverse": True}), flat + failed)
+    assert [(s.side, s.ts.hour, s.ts.minute) for s in retest] == [(LONG, 10, 10)]
+    assert retest[0].entry - retest[0].stop == pytest.approx(out[0].stop - out[0].entry)   # same distance, other way
+    assert retest[0].target - retest[0].entry == pytest.approx(2.0 * (retest[0].entry - retest[0].stop))

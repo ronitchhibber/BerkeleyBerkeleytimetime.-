@@ -1,6 +1,6 @@
 # Trading lab report
 
-Generated 2026-12-08T16:39:29-05:00. Data: Yahoo Finance 5-minute bars, sessions 2026-09-15 to 2026-12-08. Simulated fills on real 5-minute bars; no orders were sent anywhere.
+Generated 2026-12-08T16:39:29-05:00. Data: CSV data/yahoo_5m.csv, sessions 2026-09-15 to 2026-12-08. Simulated fills on real 5-minute bars; no orders were sent anywhere.
 
 ## Where things stand
 
@@ -78,7 +78,7 @@ Top and bottom of the tuning window:
 
 ## Strategy research
 
-24 ideas tested so far; 6 cleared the design gate and had the held-back sessions looked at; 6 were promoted to the forward test. With 24 tries, expect the luckiest no-edge idea to score about t = 2.5 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
+26 ideas tested so far; 7 cleared the design gate and had the held-back sessions looked at; 7 were promoted to the forward test. With 26 tries, expect the luckiest no-edge idea to score about t = 2.6 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
 
 ### Forward test of promoted strategies
 
@@ -90,6 +90,7 @@ Top and bottom of the tuning window:
 | `rel_strength-E014` | 2026-12-07 | 1 | +0.15% | +0.00 | 3 | +0.169 | +0.062 | +0.018 |
 | `daily_reversal-E021` | 2026-12-08 | 1 | -0.20% | +0.00 | 3 | -0.205 | +0.304 | +0.122 |
 | `daily_reversal-E022` | 2026-12-08 | 1 | +0.06% | +0.00 | 3 | -0.007 | +0.186 | +0.108 |
+| `pdh_fail-E026` | 2026-12-08 | 0 | +0.00% | +0.00 | 0 | n/a | +0.223 | +0.047 |
 
 Each track trades its own simulated account under the default hard limits, from the first session after it was registered.
 
@@ -121,3 +122,5 @@ Each track trades its own simulated account under the default hard limits, from 
 | E022 | daily_reversal | include_gap=True, lookback_days=5, min_move_pct=4.0 | 97, +0.186, +1.59 | 70, +0.108 | promoted to forward test as daily_reversal-E022 |
 | E023 | overnight_carry | defaults | 214, +0.000, +0.00 | not looked at | rejected on design: avg +0.000R, t +0.00 (need > 0 and t >= 1.0) |
 | E024 | pair_revert | defaults | 182, -0.015, -0.25 | not looked at | rejected on design: avg -0.015R, t -0.25 (need > 0 and t >= 1.0) |
+| E025 | pdh_fail | defaults | 81, -0.441, -3.24 | not looked at | rejected on design: avg -0.441R, t -3.24 (need > 0 and t >= 1.0) |
+| E026 | pdh_fail | reverse=True | 81, +0.223, +1.22 | 60, +0.047 | promoted to forward test as pdh_fail-E026 |

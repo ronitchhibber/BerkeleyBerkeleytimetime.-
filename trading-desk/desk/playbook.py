@@ -566,8 +566,56 @@ class ClimaxFade(Experimental):
         return []
 
 
+class PriorDayFail(Experimental):
+    """Failed break of yesterday's high or low: price closes beyond the level, then back
+    inside within a few bars, leaving the breakout's buyers (or sellers) trapped; trade
+    back into yesterday's range. With `reverse`, the opposite reading of the same event:
+    the dip back inside is a retest, and the break resumes (same stop distance, other way)."""
+
+    name = "pdh_fail"
+    DEFAULTS = {"first": "09:35", "last": "15:00", "window_bars": 6, "buffer_atr": 0.1, "target_r": 2.0,
+                "reverse": False}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        atr = st.atr or 0.0
+        if not st.daily or atr <= 0:
+            return []
+        idx = len(st.bars) - 1
+        prior, day_open = st.daily[-1], st.bars[0].open
+        in_window = self._t("first") <= bar.end(st.tf_minutes).time() <= self._t("last")
+        out: list[Signal] = []
+        for fade, level, key, sign in ((SHORT, prior.high, "up", 1), (LONG, prior.low, "down", -1)):
+            if st.flags.get(f"pf_{key}_done") or sign * (day_open - level) > 0:
+                continue  # already used today, or the session opened beyond the level (a gap, not a break)
+            beyond = sign * (bar.close - level) > 0
+            start = st.flags.get(f"pf_{key}_idx")
+            if start is None:
+                if beyond:
+                    st.flags[f"pf_{key}_idx"] = idx
+                continue
+            if idx - start > p["window_bars"]:
+                st.flags[f"pf_{key}_done"] = True  # the break held; nothing to fade
+                continue
+            if beyond or bar.close == level:
+                continue
+            st.flags[f"pf_{key}_done"] = True
+            if not in_window:
+                continue
+            since = st.bars[start:]
+            extreme = max(b.high for b in since) if fade == SHORT else min(b.low for b in since)
+            dist = _clamp_stop_distance(sign * (extreme - bar.close) + p["buffer_atr"] * atr, atr, self.cfg)
+            what = f"break of yesterday's {'high' if fade == SHORT else 'low'} {level:.2f} came back inside within {idx - start} bars; "
+            if p["reverse"]:
+                side, sign, what = (LONG if fade == SHORT else SHORT), -sign, what + "treating it as a retest and trading the break"
+            else:
+                side, what = fade, what + "fading back into yesterday's range"
+            out.append(self._signal(st, bar, side, bar.close + sign * dist, bar.close - sign * p["target_r"] * dist, what))
+        return out
+
+
 REGISTRY = {
     cls.name: cls
     for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
-                NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade)
+                NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade, PriorDayFail)
 }

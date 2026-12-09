@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-08T16:39:29-05:00",
-  "source": "Yahoo Finance 5-minute bars",
+  "source": "CSV data/yahoo_5m.csv",
   "sessions": {
     "first": "2026-09-15",
     "last": "2026-12-08",
@@ -547,20 +547,7 @@
     "expectancy_r": 0.0,
     "baseline_return_pct": -0.884
   },
-  "new_rows": [
-    {
-      "day": "2026-12-08",
-      "kind": "forward",
-      "variant": "orb-both-3R-or30",
-      "label": "ORB only, long and short, 3R target, 30-min opening range",
-      "train_score": 1.41,
-      "return_pct": -0.4946,
-      "trades": 2,
-      "wins": 0,
-      "r_sum": -2.036,
-      "baseline_return_pct": -0.8836
-    }
-  ],
+  "new_rows": [],
   "ledger_tail": [
     {
       "day": "2026-11-17",
@@ -745,10 +732,10 @@
   ],
   "ledger_days": 36,
   "research": {
-    "experiments": 24,
-    "holdout_looks": 6,
-    "promoted": 6,
-    "noise_bar_t": 2.5,
+    "experiments": 26,
+    "holdout_looks": 7,
+    "promoted": 7,
+    "noise_bar_t": 2.6,
     "tracks": [
       {
         "id": "late_momentum-E009",
@@ -827,6 +814,19 @@
         "forward_avg_r": -0.007,
         "design_avg_r": 0.186,
         "holdout_avg_r": 0.108
+      },
+      {
+        "id": "pdh_fail-E026",
+        "status": "active",
+        "registered_at": "2026-12-08T19:55:27-05:00",
+        "hypothesis": "Follows from E025: fading a break of yesterday's high or low that dips back inside within 30 minutes lost 0.44R a trade on design (0.36R even with zero slippage), so the dip looks like a retest and the break tends to resume. Trade with the break from the dip, same stop distance, 2R target. The direction was chosen after seeing E025's design result, so the design pass is contaminated; the holdout and the forward test are the only honest checks.",
+        "forward_sessions": 0,
+        "forward_return_pct": 0.0,
+        "forward_t": 0.0,
+        "forward_trades": 0,
+        "forward_avg_r": 0.0,
+        "design_avg_r": 0.223,
+        "holdout_avg_r": 0.047
       }
     ],
     "log": [
@@ -2359,6 +2359,151 @@
         "holdout_traded": null,
         "verdict": "rejected on design: avg -0.015R, t -0.25 (need > 0 and t >= 1.0)",
         "track": null
+      },
+      {
+        "id": "E025",
+        "at": "2026-12-08T19:54:10-05:00",
+        "strategy": "pdh_fail",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "pdh_fail": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "Breakouts have failed throughout this log (E001, E002, E007, E008) while reversals have held up. A close beyond yesterday's high or low that comes back inside within 30 minutes leaves breakout traders trapped and their exits push price back into yesterday's range; fade it with a 2R target.",
+        "design_window": [
+          "2026-09-22",
+          "2026-11-09"
+        ],
+        "holdout_window": [
+          "2026-11-10",
+          "2026-12-08"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 81,
+          "win_rate": 0.259,
+          "avg_r": -0.441,
+          "total_r": -35.7,
+          "day_t": -3.24,
+          "trade_t": -3.97,
+          "by_side": {
+            "long": {
+              "trades": 35,
+              "avg_r": -0.449
+            },
+            "short": {
+              "trades": 46,
+              "avg_r": -0.435
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.441R, t -3.24 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E026",
+        "at": "2026-12-08T19:55:27-05:00",
+        "strategy": "pdh_fail",
+        "params": {
+          "reverse": true
+        },
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "pdh_fail": {
+                "reverse": true
+              }
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "Follows from E025: fading a break of yesterday's high or low that dips back inside within 30 minutes lost 0.44R a trade on design (0.36R even with zero slippage), so the dip looks like a retest and the break tends to resume. Trade with the break from the dip, same stop distance, 2R target. The direction was chosen after seeing E025's design result, so the design pass is contaminated; the holdout and the forward test are the only honest checks.",
+        "design_window": [
+          "2026-09-22",
+          "2026-11-09"
+        ],
+        "holdout_window": [
+          "2026-11-10",
+          "2026-12-08"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 81,
+          "win_rate": 0.506,
+          "avg_r": 0.223,
+          "total_r": 18.07,
+          "day_t": 1.22,
+          "trade_t": 1.58,
+          "by_side": {
+            "long": {
+              "trades": 46,
+              "avg_r": 0.227
+            },
+            "short": {
+              "trades": 35,
+              "avg_r": 0.218
+            }
+          }
+        },
+        "holdout": {
+          "sessions": 20,
+          "trades": 60,
+          "win_rate": 0.433,
+          "avg_r": 0.047,
+          "total_r": 2.81,
+          "day_t": 0.24,
+          "trade_t": 0.28,
+          "by_side": {
+            "long": {
+              "trades": 27,
+              "avg_r": -0.293
+            },
+            "short": {
+              "trades": 33,
+              "avg_r": 0.325
+            }
+          }
+        },
+        "holdout_traded": {
+          "sessions": 20,
+          "return_pct": 2.65,
+          "t": 1.13,
+          "range_5_95": [
+            -1.06,
+            6.88
+          ],
+          "trades": 55,
+          "avg_r": -0.03,
+          "worst_day_pct": -0.39
+        },
+        "verdict": "promoted to forward test as pdh_fail-E026",
+        "track": "pdh_fail-E026",
+        "design_traded": {
+          "sessions": 35,
+          "return_pct": -0.615,
+          "t": -0.34,
+          "range_5_95": [
+            -3.37,
+            2.47
+          ],
+          "trades": 71,
+          "avg_r": 0.171,
+          "worst_day_pct": -0.51
+        }
       }
     ]
   }

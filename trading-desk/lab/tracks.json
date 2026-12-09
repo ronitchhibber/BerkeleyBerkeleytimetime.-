@@ -160,5 +160,28 @@
     "hypothesis": "Short-term reversal is documented most strongly at the one-week horizon (Lehmann 1990, Jegadeesh 1990). If E021 is that effect, a name 4%+ ahead of or behind SPY over five sessions should give some back intraday too.",
     "registered_at": "2026-12-08T07:51:53-05:00",
     "status": "active"
+  },
+  {
+    "id": "pdh_fail-E026",
+    "experiment": "E026",
+    "strategy": "pdh_fail",
+    "params": {
+      "reverse": true
+    },
+    "overrides": {
+      "strategy": {
+        "orb_enabled": false,
+        "vwap_enabled": false,
+        "experimental": {
+          "pdh_fail": {
+            "reverse": true
+          }
+        }
+      },
+      "risk": {}
+    },
+    "hypothesis": "Follows from E025: fading a break of yesterday's high or low that dips back inside within 30 minutes lost 0.44R a trade on design (0.36R even with zero slippage), so the dip looks like a retest and the break tends to resume. Trade with the break from the dip, same stop distance, 2R target. The direction was chosen after seeing E025's design result, so the design pass is contaminated; the holdout and the forward test are the only honest checks.",
+    "registered_at": "2026-12-08T19:55:27-05:00",
+    "status": "active"
   }
 ]
