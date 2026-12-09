@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-08T16:39:29-05:00",
-  "source": "CSV data/yahoo_5m.csv",
+  "generated_at": "2026-12-09T16:39:29-05:00",
+  "source": "Yahoo Finance 5-minute bars",
   "sessions": {
-    "first": "2026-09-15",
-    "last": "2026-12-08",
+    "first": "2026-09-16",
+    "last": "2026-12-09",
     "tradable": 55,
     "window": 30
   },
@@ -11,116 +11,116 @@
   "train_days": 20,
   "baseline": {
     "days": 30,
-    "return_pct": 0.706,
-    "t": 0.25,
+    "return_pct": 1.247,
+    "t": 0.45,
     "range_5_95": [
-      -3.96,
-      5.61
+      -3.28,
+      6.24
     ],
-    "up_days": 14,
-    "down_days": 16,
-    "best_day_pct": 1.44,
-    "worst_day_pct": -0.88,
-    "max_drawdown_pct": 2.13,
-    "trades": 145,
-    "win_rate": 0.4,
-    "expectancy_r": -0.006,
+    "up_days": 15,
+    "down_days": 15,
+    "best_day_pct": 1.45,
+    "worst_day_pct": -0.85,
+    "max_drawdown_pct": 2.12,
+    "trades": 144,
+    "win_rate": 0.41,
+    "expectancy_r": 0.011,
     "by_setup": {
       "orb": {
-        "trades": 17,
-        "win_rate": 0.353,
-        "expectancy_r": -0.119,
-        "pnl": -227.93
+        "trades": 14,
+        "win_rate": 0.357,
+        "expectancy_r": -0.072,
+        "pnl": 48.55
       },
       "vwap_pullback": {
-        "trades": 128,
-        "win_rate": 0.406,
-        "expectancy_r": 0.009,
-        "pnl": 929.51
+        "trades": 130,
+        "win_rate": 0.415,
+        "expectancy_r": 0.02,
+        "pnl": 1201.21
       }
     },
     "by_side": {
       "long": {
-        "trades": 70,
-        "win_rate": 0.371,
-        "expectancy_r": -0.072,
-        "pnl": -900.42
+        "trades": 67,
+        "win_rate": 0.343,
+        "expectancy_r": -0.157,
+        "pnl": -1703.5
       },
       "short": {
-        "trades": 75,
-        "win_rate": 0.427,
-        "expectancy_r": 0.056,
-        "pnl": 1602.0
+        "trades": 77,
+        "win_rate": 0.468,
+        "expectancy_r": 0.157,
+        "pnl": 2953.26
       }
     }
   },
   "baseline_same_days": {
     "days": 30,
-    "return_pct": 0.706,
-    "t": 0.25,
+    "return_pct": 1.247,
+    "t": 0.45,
     "range_5_95": [
-      -3.96,
-      5.61
+      -3.28,
+      6.24
     ],
-    "up_days": 14,
-    "down_days": 16,
-    "best_day_pct": 1.44,
-    "worst_day_pct": -0.88,
-    "max_drawdown_pct": 2.13,
-    "trades": 145,
-    "win_rate": 0.4,
-    "expectancy_r": -0.006,
+    "up_days": 15,
+    "down_days": 15,
+    "best_day_pct": 1.45,
+    "worst_day_pct": -0.85,
+    "max_drawdown_pct": 2.12,
+    "trades": 144,
+    "win_rate": 0.41,
+    "expectancy_r": 0.011,
     "by_setup": {
       "orb": {
-        "trades": 17,
-        "win_rate": 0.353,
-        "expectancy_r": -0.119,
-        "pnl": -227.93
+        "trades": 14,
+        "win_rate": 0.357,
+        "expectancy_r": -0.072,
+        "pnl": 48.55
       },
       "vwap_pullback": {
-        "trades": 128,
-        "win_rate": 0.406,
-        "expectancy_r": 0.009,
-        "pnl": 929.51
+        "trades": 130,
+        "win_rate": 0.415,
+        "expectancy_r": 0.02,
+        "pnl": 1201.21
       }
     },
     "by_side": {
       "long": {
-        "trades": 70,
-        "win_rate": 0.371,
-        "expectancy_r": -0.072,
-        "pnl": -900.42
+        "trades": 67,
+        "win_rate": 0.343,
+        "expectancy_r": -0.157,
+        "pnl": -1703.5
       },
       "short": {
-        "trades": 75,
-        "win_rate": 0.427,
-        "expectancy_r": 0.056,
-        "pnl": 1602.0
+        "trades": 77,
+        "win_rate": 0.468,
+        "expectancy_r": 0.157,
+        "pnl": 2953.26
       }
     }
   },
   "adaptive": {
     "days": 30,
-    "return_pct": -0.924,
-    "t": -0.58,
+    "return_pct": 0.116,
+    "t": 0.08,
     "range_5_95": [
-      -3.34,
-      1.75
+      -2.46,
+      3.09
     ],
-    "up_days": 8,
+    "up_days": 9,
     "down_days": 11,
-    "best_day_pct": 0.84,
+    "best_day_pct": 0.99,
     "worst_day_pct": -0.62,
-    "max_drawdown_pct": 2.04,
-    "trades": 38,
-    "win_rate": 0.316,
-    "expectancy_r": -0.287,
+    "max_drawdown_pct": 1.75,
+    "trades": 43,
+    "win_rate": 0.372,
+    "expectancy_r": -0.169,
     "by_setup": {
       "orb": {
-        "trades": 27,
-        "win_rate": 0.407,
-        "expectancy_r": -0.066,
-        "pnl": 346.65
+        "trades": 32,
+        "win_rate": 0.469,
+        "expectancy_r": 0.058,
+        "pnl": 1410.06
       },
       "vwap_pullback": {
         "trades": 11,
@@ -131,61 +131,61 @@
     },
     "by_side": {
       "long": {
-        "trades": 4,
-        "win_rate": 0.5,
-        "expectancy_r": -0.054,
-        "pnl": -0.81
+        "trades": 5,
+        "win_rate": 0.4,
+        "expectancy_r": -0.25,
+        "pnl": -150.37
       },
       "short": {
-        "trades": 34,
-        "win_rate": 0.294,
-        "expectancy_r": -0.314,
-        "pnl": -949.88
+        "trades": 38,
+        "win_rate": 0.368,
+        "expectancy_r": -0.159,
+        "pnl": 263.09
       }
     }
   },
-  "adaptive_switches": 3,
+  "adaptive_switches": 2,
   "adaptive_flat_days": 0,
   "hindsight": {
     "variant": "orb-short-3R-or30",
     "label": "ORB only, short only, 3R target, 30-min opening range",
     "days": 30,
-    "return_pct": 3.918,
-    "t": 1.29,
+    "return_pct": 4.471,
+    "t": 1.49,
     "range_5_95": [
-      -0.56,
-      9.43
+      0.11,
+      9.91
     ],
-    "up_days": 7,
+    "up_days": 8,
     "down_days": 6,
-    "best_day_pct": 1.89,
-    "worst_day_pct": -0.56,
-    "max_drawdown_pct": 0.78,
-    "trades": 22,
-    "win_rate": 0.5,
-    "expectancy_r": 0.485,
+    "best_day_pct": 1.9,
+    "worst_day_pct": -0.55,
+    "max_drawdown_pct": 0.65,
+    "trades": 23,
+    "win_rate": 0.522,
+    "expectancy_r": 0.559,
     "by_setup": {
       "orb": {
-        "trades": 22,
-        "win_rate": 0.5,
-        "expectancy_r": 0.485,
-        "pnl": 3908.91
+        "trades": 23,
+        "win_rate": 0.522,
+        "expectancy_r": 0.559,
+        "pnl": 4468.3
       }
     },
     "by_side": {
       "short": {
-        "trades": 22,
-        "win_rate": 0.5,
-        "expectancy_r": 0.485,
-        "pnl": 3908.91
+        "trades": 23,
+        "win_rate": 0.522,
+        "expectancy_r": 0.559,
+        "pnl": 4468.3
       }
     }
   },
   "persistence": {
     "days": 35,
-    "top_third_avg_day_pct": 0.0218,
-    "bottom_third_avg_day_pct": -0.027,
-    "spread_t": 0.51
+    "top_third_avg_day_pct": 0.027,
+    "bottom_third_avg_day_pct": -0.0103,
+    "spread_t": 0.4
   },
   "champion": {
     "variant": "orb-both-3R-or30",
@@ -203,364 +203,365 @@
         "allow_short": true
       }
     },
-    "train_score": 1.14,
+    "train_score": 1.33,
     "train_window": [
-      "2026-11-10",
-      "2026-12-08"
+      "2026-11-11",
+      "2026-12-09"
     ],
-    "locked_after": "2026-12-08",
-    "locked_at": "2026-12-08T16:39:29-05:00",
+    "locked_after": "2026-12-09",
+    "locked_at": "2026-12-09T16:39:29-05:00",
     "changed_from": null
   },
   "leaderboard": [
     {
-      "variant": "orb-long-2R-or30",
-      "label": "ORB only, long only, 2R target, 30-min opening range",
-      "score": 1.39,
-      "return_pct": 0.87,
-      "trades": 8
-    },
-    {
-      "variant": "orb-long-3R-or30",
-      "label": "ORB only, long only, 3R target, 30-min opening range",
-      "score": 1.36,
-      "return_pct": 0.95,
-      "trades": 8
-    },
-    {
-      "variant": "orb-long-1.5R-or30",
-      "label": "ORB only, long only, 1.5R target, 30-min opening range",
-      "score": 1.32,
-      "return_pct": 0.66,
-      "trades": 5
+      "variant": "both-both-2R-or30",
+      "label": "ORB + VWAP pullback, long and short, 2R target, 30-min opening range",
+      "score": 1.33,
+      "return_pct": 3.82,
+      "trades": 95
     },
     {
       "variant": "orb-both-3R-or30",
       "label": "ORB only, long and short, 3R target, 30-min opening range",
-      "score": 1.14,
-      "return_pct": 3.23,
-      "trades": 27
-    },
-    {
-      "variant": "orb-both-3R-or15",
-      "label": "ORB only, long and short, 3R target, 15-min opening range",
-      "score": 0.95,
-      "return_pct": 2.23,
-      "trades": 33
+      "score": 1.33,
+      "return_pct": 3.72,
+      "trades": 28
     },
     {
       "variant": "orb-both-2R-or30",
       "label": "ORB only, long and short, 2R target, 30-min opening range",
-      "score": 0.91,
-      "return_pct": 1.81,
-      "trades": 28
+      "score": 1.27,
+      "return_pct": 2.45,
+      "trades": 29
     },
     {
-      "variant": "orb-long-2R-or15",
-      "label": "ORB only, long only, 2R target, 15-min opening range",
-      "score": 0.91,
-      "return_pct": 0.69,
-      "trades": 10
-    },
-    {
-      "variant": "orb-long-3R-or15",
-      "label": "ORB only, long only, 3R target, 15-min opening range",
-      "score": 0.89,
-      "return_pct": 0.73,
-      "trades": 10
-    },
-    {
-      "variant": "orb-short-3R-or30",
-      "label": "ORB only, short only, 3R target, 30-min opening range",
-      "score": 0.82,
-      "return_pct": 2.25,
-      "trades": 19
-    },
-    {
-      "variant": "orb-long-1.5R-or15",
-      "label": "ORB only, long only, 1.5R target, 15-min opening range",
-      "score": 0.72,
-      "return_pct": 0.48,
-      "trades": 8
-    },
-    {
-      "variant": "orb-short-3R-or15",
-      "label": "ORB only, short only, 3R target, 15-min opening range",
-      "score": 0.7,
-      "return_pct": 1.96,
-      "trades": 24
-    },
-    {
-      "variant": "orb-both-2R-or15",
-      "label": "ORB only, long and short, 2R target, 15-min opening range",
-      "score": 0.65,
-      "return_pct": 1.08,
-      "trades": 34
-    },
-    {
-      "variant": "both-both-2R-or30",
-      "label": "ORB + VWAP pullback, long and short, 2R target, 30-min opening range",
-      "score": 0.63,
-      "return_pct": 1.92,
-      "trades": 95
-    },
-    {
-      "variant": "orb-short-2R-or30",
-      "label": "ORB only, short only, 2R target, 30-min opening range",
-      "score": 0.5,
-      "return_pct": 0.93,
-      "trades": 20
+      "variant": "orb-both-3R-or15",
+      "label": "ORB only, long and short, 3R target, 15-min opening range",
+      "score": 1.21,
+      "return_pct": 2.76,
+      "trades": 33
     },
     {
       "variant": "vwap-both-2R",
       "label": "VWAP pullback only, long and short, 2R target",
-      "score": 0.5,
-      "return_pct": 1.36,
+      "score": 1.19,
+      "return_pct": 3.09,
       "trades": 96
     },
     {
-      "variant": "vwap-both-3R",
-      "label": "VWAP pullback only, long and short, 3R target",
-      "score": 0.42,
-      "return_pct": 1.35,
-      "trades": 92
+      "variant": "orb-both-2R-or15",
+      "label": "ORB only, long and short, 2R target, 15-min opening range",
+      "score": 1.12,
+      "return_pct": 1.77,
+      "trades": 34
+    },
+    {
+      "variant": "orb-short-3R-or30",
+      "label": "ORB only, short only, 3R target, 30-min opening range",
+      "score": 1.06,
+      "return_pct": 2.88,
+      "trades": 19
     },
     {
       "variant": "both-both-3R-or30",
       "label": "ORB + VWAP pullback, long and short, 3R target, 30-min opening range",
-      "score": 0.36,
-      "return_pct": 1.11,
+      "score": 1.04,
+      "return_pct": 3.14,
+      "trades": 89
+    },
+    {
+      "variant": "vwap-both-3R",
+      "label": "VWAP pullback only, long and short, 3R target",
+      "score": 1.01,
+      "return_pct": 3.23,
+      "trades": 91
+    },
+    {
+      "variant": "orb-short-2R-or30",
+      "label": "ORB only, short only, 2R target, 30-min opening range",
+      "score": 0.92,
+      "return_pct": 1.7,
+      "trades": 20
+    },
+    {
+      "variant": "both-both-2R-or15",
+      "label": "ORB + VWAP pullback, long and short, 2R target, 15-min opening range",
+      "score": 0.91,
+      "return_pct": 2.28,
+      "trades": 95
+    },
+    {
+      "variant": "orb-short-3R-or15",
+      "label": "ORB only, short only, 3R target, 15-min opening range",
+      "score": 0.91,
+      "return_pct": 2.49,
+      "trades": 24
+    },
+    {
+      "variant": "orb-both-1.5R-or30",
+      "label": "ORB only, long and short, 1.5R target, 30-min opening range",
+      "score": 0.89,
+      "return_pct": 0.96,
+      "trades": 19
+    },
+    {
+      "variant": "orb-both-1.5R-or15",
+      "label": "ORB only, long and short, 1.5R target, 15-min opening range",
+      "score": 0.86,
+      "return_pct": 0.87,
+      "trades": 26
+    },
+    {
+      "variant": "both-both-3R-or15",
+      "label": "ORB + VWAP pullback, long and short, 3R target, 15-min opening range",
+      "score": 0.75,
+      "return_pct": 2.01,
       "trades": 90
     },
     {
       "variant": "orb-short-2R-or15",
       "label": "ORB only, short only, 2R target, 15-min opening range",
-      "score": 0.36,
-      "return_pct": 0.7,
+      "score": 0.72,
+      "return_pct": 1.38,
       "trades": 25
     },
     {
       "variant": "both-both-1.5R-or30",
       "label": "ORB + VWAP pullback, long and short, 1.5R target, 30-min opening range",
-      "score": 0.34,
-      "return_pct": 0.65,
+      "score": 0.7,
+      "return_pct": 1.3,
       "trades": 109
+    },
+    {
+      "variant": "orb-long-3R-or30",
+      "label": "ORB only, long only, 3R target, 30-min opening range",
+      "score": 0.67,
+      "return_pct": 0.55,
+      "trades": 10
     },
     {
       "variant": "vwap-both-1.5R",
       "label": "VWAP pullback only, long and short, 1.5R target",
-      "score": 0.29,
-      "return_pct": 0.59,
+      "score": 0.64,
+      "return_pct": 1.25,
       "trades": 107
     },
     {
-      "variant": "both-both-2R-or15",
-      "label": "ORB + VWAP pullback, long and short, 2R target, 15-min opening range",
-      "score": 0.22,
-      "return_pct": 0.55,
-      "trades": 95
-    },
-    {
-      "variant": "orb-both-1.5R-or30",
-      "label": "ORB only, long and short, 1.5R target, 30-min opening range",
-      "score": 0.18,
-      "return_pct": 0.19,
-      "trades": 18
-    },
-    {
-      "variant": "orb-both-1.5R-or15",
-      "label": "ORB only, long and short, 1.5R target, 15-min opening range",
-      "score": 0.12,
-      "return_pct": 0.12,
-      "trades": 25
-    },
-    {
-      "variant": "both-both-3R-or15",
-      "label": "ORB + VWAP pullback, long and short, 3R target, 15-min opening range",
-      "score": 0.07,
-      "return_pct": 0.15,
-      "trades": 91
-    },
-    {
-      "variant": "vwap-short-1.5R",
-      "label": "VWAP pullback only, short only, 1.5R target",
-      "score": 0.0,
-      "return_pct": -0.01,
-      "trades": 80
-    },
-    {
-      "variant": "vwap-short-3R",
-      "label": "VWAP pullback only, short only, 3R target",
-      "score": -0.08,
-      "return_pct": -0.34,
-      "trades": 73
+      "variant": "orb-long-2R-or30",
+      "label": "ORB only, long only, 2R target, 30-min opening range",
+      "score": 0.61,
+      "return_pct": 0.47,
+      "trades": 10
     },
     {
       "variant": "orb-short-1.5R-or15",
       "label": "ORB only, short only, 1.5R target, 15-min opening range",
-      "score": -0.1,
-      "return_pct": -0.14,
-      "trades": 18
+      "score": 0.47,
+      "return_pct": 0.62,
+      "trades": 19
     },
     {
-      "variant": "both-long-3R-or30",
-      "label": "ORB + VWAP pullback, long only, 3R target, 30-min opening range",
-      "score": -0.11,
-      "return_pct": -0.31,
+      "variant": "orb-short-1.5R-or30",
+      "label": "ORB only, short only, 1.5R target, 30-min opening range",
+      "score": 0.41,
+      "return_pct": 0.42,
+      "trades": 13
+    },
+    {
+      "variant": "orb-long-1.5R-or30",
+      "label": "ORB only, long only, 1.5R target, 30-min opening range",
+      "score": 0.4,
+      "return_pct": 0.26,
+      "trades": 7
+    },
+    {
+      "variant": "orb-long-3R-or15",
+      "label": "ORB only, long only, 3R target, 15-min opening range",
+      "score": 0.37,
+      "return_pct": 0.34,
+      "trades": 12
+    },
+    {
+      "variant": "orb-long-2R-or15",
+      "label": "ORB only, long only, 2R target, 15-min opening range",
+      "score": 0.34,
+      "return_pct": 0.29,
+      "trades": 12
+    },
+    {
+      "variant": "vwap-short-3R",
+      "label": "VWAP pullback only, short only, 3R target",
+      "score": 0.3,
+      "return_pct": 1.01,
+      "trades": 72
+    },
+    {
+      "variant": "vwap-short-1.5R",
+      "label": "VWAP pullback only, short only, 1.5R target",
+      "score": 0.22,
+      "return_pct": 0.43,
+      "trades": 82
+    },
+    {
+      "variant": "vwap-short-2R",
+      "label": "VWAP pullback only, short only, 2R target",
+      "score": 0.16,
+      "return_pct": 0.45,
       "trades": 76
     },
     {
-      "variant": "vwap-long-3R",
-      "label": "VWAP pullback only, long only, 3R target",
-      "score": -0.11,
-      "return_pct": -0.32,
-      "trades": 76
-    },
-    {
-      "variant": "both-long-2R-or30",
-      "label": "ORB + VWAP pullback, long only, 2R target, 30-min opening range",
-      "score": -0.12,
-      "return_pct": -0.29,
-      "trades": 80
-    },
-    {
-      "variant": "vwap-long-2R",
-      "label": "VWAP pullback only, long only, 2R target",
-      "score": -0.16,
-      "return_pct": -0.38,
-      "trades": 80
-    },
-    {
-      "variant": "both-long-3R-or15",
-      "label": "ORB + VWAP pullback, long only, 3R target, 15-min opening range",
-      "score": -0.24,
-      "return_pct": -0.69,
+      "variant": "both-short-2R-or30",
+      "label": "ORB + VWAP pullback, short only, 2R target, 30-min opening range",
+      "score": 0.14,
+      "return_pct": 0.41,
       "trades": 78
     },
     {
       "variant": "both-short-3R-or30",
       "label": "ORB + VWAP pullback, short only, 3R target, 30-min opening range",
-      "score": -0.3,
-      "return_pct": -0.99,
-      "trades": 74
+      "score": 0.12,
+      "return_pct": 0.36,
+      "trades": 73
     },
     {
-      "variant": "both-long-1.5R-or30",
-      "label": "ORB + VWAP pullback, long only, 1.5R target, 30-min opening range",
-      "score": -0.31,
-      "return_pct": -0.68,
-      "trades": 80
-    },
-    {
-      "variant": "both-long-2R-or15",
-      "label": "ORB + VWAP pullback, long only, 2R target, 15-min opening range",
-      "score": -0.31,
-      "return_pct": -0.76,
-      "trades": 82
-    },
-    {
-      "variant": "both-short-3R-or15",
-      "label": "ORB + VWAP pullback, short only, 3R target, 15-min opening range",
-      "score": -0.37,
-      "return_pct": -1.13,
-      "trades": 74
+      "variant": "orb-long-1.5R-or15",
+      "label": "ORB only, long only, 1.5R target, 15-min opening range",
+      "score": 0.11,
+      "return_pct": 0.08,
+      "trades": 10
     },
     {
       "variant": "both-short-2R-or15",
       "label": "ORB + VWAP pullback, short only, 2R target, 15-min opening range",
-      "score": -0.38,
-      "return_pct": -1.12,
-      "trades": 77
-    },
-    {
-      "variant": "both-short-2R-or30",
-      "label": "ORB + VWAP pullback, short only, 2R target, 30-min opening range",
-      "score": -0.38,
-      "return_pct": -1.16,
+      "score": 0.07,
+      "return_pct": 0.18,
       "trades": 78
     },
     {
-      "variant": "vwap-long-1.5R",
-      "label": "VWAP pullback only, long only, 1.5R target",
-      "score": -0.4,
-      "return_pct": -0.86,
-      "trades": 80
+      "variant": "both-short-3R-or15",
+      "label": "ORB + VWAP pullback, short only, 3R target, 15-min opening range",
+      "score": 0.01,
+      "return_pct": -0.03,
+      "trades": 74
     },
     {
-      "variant": "vwap-short-2R",
-      "label": "VWAP pullback only, short only, 2R target",
-      "score": -0.41,
-      "return_pct": -1.14,
+      "variant": "both-long-2R-or30",
+      "label": "ORB + VWAP pullback, long only, 2R target, 30-min opening range",
+      "score": 0.0,
+      "return_pct": -0.02,
+      "trades": 79
+    },
+    {
+      "variant": "both-long-3R-or30",
+      "label": "ORB + VWAP pullback, long only, 3R target, 30-min opening range",
+      "score": -0.01,
+      "return_pct": -0.05,
       "trades": 75
     },
     {
-      "variant": "both-short-1.5R-or15",
-      "label": "ORB + VWAP pullback, short only, 1.5R target, 15-min opening range",
-      "score": -0.42,
-      "return_pct": -0.9,
-      "trades": 80
+      "variant": "vwap-long-3R",
+      "label": "VWAP pullback only, long only, 3R target",
+      "score": -0.01,
+      "return_pct": -0.06,
+      "trades": 75
+    },
+    {
+      "variant": "vwap-long-2R",
+      "label": "VWAP pullback only, long only, 2R target",
+      "score": -0.04,
+      "return_pct": -0.11,
+      "trades": 79
+    },
+    {
+      "variant": "both-long-1.5R-or30",
+      "label": "ORB + VWAP pullback, long only, 1.5R target, 30-min opening range",
+      "score": -0.11,
+      "return_pct": -0.24,
+      "trades": 78
     },
     {
       "variant": "both-both-1.5R-or15",
       "label": "ORB + VWAP pullback, long and short, 1.5R target, 15-min opening range",
-      "score": -0.49,
-      "return_pct": -0.95,
+      "score": -0.12,
+      "return_pct": -0.24,
       "trades": 108
     },
     {
-      "variant": "both-long-1.5R-or15",
-      "label": "ORB + VWAP pullback, long only, 1.5R target, 15-min opening range",
-      "score": -0.51,
-      "return_pct": -1.14,
+      "variant": "both-long-3R-or15",
+      "label": "ORB + VWAP pullback, long only, 3R target, 15-min opening range",
+      "score": -0.16,
+      "return_pct": -0.44,
+      "trades": 77
+    },
+    {
+      "variant": "vwap-long-1.5R",
+      "label": "VWAP pullback only, long only, 1.5R target",
+      "score": -0.17,
+      "return_pct": -0.35,
+      "trades": 78
+    },
+    {
+      "variant": "both-short-1.5R-or15",
+      "label": "ORB + VWAP pullback, short only, 1.5R target, 15-min opening range",
+      "score": -0.18,
+      "return_pct": -0.43,
       "trades": 82
     },
     {
-      "variant": "orb-short-1.5R-or30",
-      "label": "ORB only, short only, 1.5R target, 30-min opening range",
-      "score": -0.54,
-      "return_pct": -0.48,
-      "trades": 13
+      "variant": "both-long-2R-or15",
+      "label": "ORB + VWAP pullback, long only, 2R target, 15-min opening range",
+      "score": -0.21,
+      "return_pct": -0.5,
+      "trades": 81
     },
     {
       "variant": "both-short-1.5R-or30",
       "label": "ORB + VWAP pullback, short only, 1.5R target, 30-min opening range",
-      "score": -0.58,
-      "return_pct": -1.08,
+      "score": -0.29,
+      "return_pct": -0.6,
+      "trades": 82
+    },
+    {
+      "variant": "both-long-1.5R-or15",
+      "label": "ORB + VWAP pullback, long only, 1.5R target, 15-min opening range",
+      "score": -0.34,
+      "return_pct": -0.72,
       "trades": 80
     }
   ],
   "forward": {
-    "days": 1,
-    "return_pct": -0.495,
+    "days": 2,
+    "return_pct": -0.385,
     "t": 0.0,
     "range_5_95": [
       0.0,
       0.0
     ],
-    "up_days": 0,
+    "up_days": 1,
     "down_days": 1,
-    "best_day_pct": -0.49,
+    "best_day_pct": 0.11,
     "worst_day_pct": -0.49,
     "max_drawdown_pct": 0.49,
-    "trades": 2,
+    "trades": 5,
     "win_rate": 0.0,
     "expectancy_r": 0.0,
-    "baseline_return_pct": -0.884
+    "baseline_return_pct": -0.262
   },
-  "new_rows": [],
-  "ledger_tail": [
+  "new_rows": [
     {
-      "day": "2026-11-17",
-      "kind": "walkforward",
-      "variant": "orb-short-1.5R-or30",
-      "label": "ORB only, short only, 1.5R target, 30-min opening range",
-      "train_score": 1.32,
-      "return_pct": -0.2678,
-      "trades": 2,
-      "wins": 0,
-      "r_sum": -1.142,
-      "baseline_return_pct": 0.8225
-    },
+      "day": "2026-12-09",
+      "kind": "forward",
+      "variant": "orb-both-3R-or30",
+      "label": "ORB only, long and short, 3R target, 30-min opening range",
+      "train_score": 1.14,
+      "return_pct": 0.1105,
+      "trades": 3,
+      "wins": 1,
+      "r_sum": 0.141,
+      "baseline_return_pct": 0.6276
+    }
+  ],
+  "ledger_tail": [
     {
       "day": "2026-11-18",
       "kind": "walkforward",
@@ -728,9 +729,21 @@
       "wins": 0,
       "r_sum": -2.036,
       "baseline_return_pct": -0.8836
+    },
+    {
+      "day": "2026-12-09",
+      "kind": "forward",
+      "variant": "orb-both-3R-or30",
+      "label": "ORB only, long and short, 3R target, 30-min opening range",
+      "train_score": 1.14,
+      "return_pct": 0.1105,
+      "trades": 3,
+      "wins": 1,
+      "r_sum": 0.141,
+      "baseline_return_pct": 0.6276
     }
   ],
-  "ledger_days": 36,
+  "ledger_days": 37,
   "research": {
     "experiments": 26,
     "holdout_looks": 7,
@@ -742,11 +755,11 @@
         "status": "active",
         "registered_at": "2026-12-07T16:47:57-05:00",
         "hypothesis": "Found in E001: over the design window the last half hour gave back the morning's direction (day-level t -5.4). If that is a regime effect (dealers long gamma) and not luck, fading the morning direction at 15:30 keeps working on the held-back sessions.",
-        "forward_sessions": 1,
-        "forward_return_pct": 0.074,
+        "forward_sessions": 2,
+        "forward_return_pct": -0.472,
         "forward_t": 0.0,
-        "forward_trades": 3,
-        "forward_avg_r": 0.009,
+        "forward_trades": 6,
+        "forward_avg_r": -0.101,
         "design_avg_r": 0.089,
         "holdout_avg_r": 0.055
       },
@@ -755,11 +768,11 @@
         "status": "active",
         "registered_at": "2026-12-07T16:49:06-05:00",
         "hypothesis": "If E009 is hedging flow (dealers long gamma lean against the day's move), the whole day's move from the prior close should be a better thing to fade at 15:30 than the first half hour alone.",
-        "forward_sessions": 1,
-        "forward_return_pct": 0.073,
+        "forward_sessions": 2,
+        "forward_return_pct": -0.04,
         "forward_t": 0.0,
-        "forward_trades": 3,
-        "forward_avg_r": 0.009,
+        "forward_trades": 6,
+        "forward_avg_r": 0.23,
         "design_avg_r": 0.067,
         "holdout_avg_r": 0.106
       },
@@ -768,11 +781,11 @@
         "status": "active",
         "registered_at": "2026-12-07T19:52:14-05:00",
         "hypothesis": "If the E012 reversal is hedging flow, the flow scales with the size of the day's move while costs stay fixed: fading only days that moved 0.5%+ should earn more per trade than fading every day.",
-        "forward_sessions": 1,
-        "forward_return_pct": 0.073,
+        "forward_sessions": 2,
+        "forward_return_pct": -0.046,
         "forward_t": 0.0,
-        "forward_trades": 3,
-        "forward_avg_r": 0.009,
+        "forward_trades": 6,
+        "forward_avg_r": 0.23,
         "design_avg_r": 0.102,
         "holdout_avg_r": 0.123
       },
@@ -781,11 +794,11 @@
         "status": "active",
         "registered_at": "2026-12-07T19:52:15-05:00",
         "hypothesis": "The late reversal may be relative, not just market-wide: the day's three biggest out- and under-performers vs SPY give some of it back in the last half hour (profit taking and rebalancing). Long laggards and short leaders is roughly market-neutral.",
-        "forward_sessions": 1,
-        "forward_return_pct": 0.155,
+        "forward_sessions": 2,
+        "forward_return_pct": -0.013,
         "forward_t": 0.0,
-        "forward_trades": 3,
-        "forward_avg_r": 0.169,
+        "forward_trades": 6,
+        "forward_avg_r": 0.186,
         "design_avg_r": 0.062,
         "holdout_avg_r": 0.018
       },
@@ -794,11 +807,11 @@
         "status": "active",
         "registered_at": "2026-12-08T03:51:55-05:00",
         "hypothesis": "E018 and the gap fade were both positive but weak, and are the same thing seen twice: a relative move since the close two sessions ago. Measuring the move up to today's open (yesterday's move plus the gap) should give a cleaner reversal signal.",
-        "forward_sessions": 1,
-        "forward_return_pct": -0.196,
+        "forward_sessions": 2,
+        "forward_return_pct": -0.606,
         "forward_t": 0.0,
-        "forward_trades": 3,
-        "forward_avg_r": -0.205,
+        "forward_trades": 5,
+        "forward_avg_r": -0.29,
         "design_avg_r": 0.304,
         "holdout_avg_r": 0.122
       },
@@ -807,11 +820,11 @@
         "status": "active",
         "registered_at": "2026-12-08T07:51:53-05:00",
         "hypothesis": "Short-term reversal is documented most strongly at the one-week horizon (Lehmann 1990, Jegadeesh 1990). If E021 is that effect, a name 4%+ ahead of or behind SPY over five sessions should give some back intraday too.",
-        "forward_sessions": 1,
-        "forward_return_pct": 0.055,
+        "forward_sessions": 2,
+        "forward_return_pct": 0.306,
         "forward_t": 0.0,
-        "forward_trades": 3,
-        "forward_avg_r": -0.007,
+        "forward_trades": 6,
+        "forward_avg_r": 0.08,
         "design_avg_r": 0.186,
         "holdout_avg_r": 0.108
       },
@@ -820,11 +833,11 @@
         "status": "active",
         "registered_at": "2026-12-08T19:55:27-05:00",
         "hypothesis": "Follows from E025: fading a break of yesterday's high or low that dips back inside within 30 minutes lost 0.44R a trade on design (0.36R even with zero slippage), so the dip looks like a retest and the break tends to resume. Trade with the break from the dip, same stop distance, 2R target. The direction was chosen after seeing E025's design result, so the design pass is contaminated; the holdout and the forward test are the only honest checks.",
-        "forward_sessions": 0,
-        "forward_return_pct": 0.0,
+        "forward_sessions": 1,
+        "forward_return_pct": -0.062,
         "forward_t": 0.0,
-        "forward_trades": 0,
-        "forward_avg_r": 0.0,
+        "forward_trades": 6,
+        "forward_avg_r": 0.462,
         "design_avg_r": 0.223,
         "holdout_avg_r": 0.047
       }

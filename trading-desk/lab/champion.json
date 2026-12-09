@@ -14,12 +14,12 @@
       "allow_short": true
     }
   },
-  "train_score": 1.14,
+  "train_score": 1.33,
   "train_window": [
-    "2026-11-10",
-    "2026-12-08"
+    "2026-11-11",
+    "2026-12-09"
   ],
-  "locked_after": "2026-12-08",
-  "locked_at": "2026-12-08T16:39:29-05:00",
+  "locked_after": "2026-12-09",
+  "locked_at": "2026-12-09T16:39:29-05:00",
   "changed_from": null
 }
