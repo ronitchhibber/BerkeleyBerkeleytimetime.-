@@ -1,22 +1,22 @@
 # Trading lab report
 
-Generated 2026-12-09T16:39:29-05:00. Data: Yahoo Finance 5-minute bars, sessions 2026-09-16 to 2026-12-09. Simulated fills on real 5-minute bars; no orders were sent anywhere.
+Generated 2026-12-10T16:39:31-05:00. Data: Yahoo Finance 5-minute bars, sessions 2026-09-17 to 2026-12-10. Simulated fills on real 5-minute bars; no orders were sent anywhere.
 
 ## Where things stand
 
-- The default settings returned +1.25% over 30 sessions (t = +0.45). That is inside the range luck alone produces; it is not evidence of an edge or of the lack of one.
-- Re-tuning every night returned +0.12% over 30 sessions (t = +0.08), 1.13 points worse than leaving the defaults alone on the same days.
-- Recent winners did not reliably keep winning: the best third of settings by trailing score beat the worst third by +0.037% a day (t = +0.40), which is noise. Until that changes, re-tuning mostly chases the last few weeks.
-- The best of 45 settings over the tuning window scores t = +1.33. With that many tries, a score near 2.8 is what the luckiest of them reaches with no edge at all, so only a score well above that means much.
-- The forward test has 2 pre-committed sessions so far. It needs a few dozen before it can say anything.
+- The default settings returned +2.87% over 30 sessions (t = +0.91). That is inside the range luck alone produces; it is not evidence of an edge or of the lack of one.
+- Re-tuning every night returned +1.49% over 30 sessions (t = +0.68), 1.39 points worse than leaving the defaults alone on the same days.
+- Recent winners did not reliably keep winning: the best third of settings by trailing score beat the worst third by +0.076% a day (t = +0.82), which is noise. Until that changes, re-tuning mostly chases the last few weeks.
+- The best of 45 settings over the tuning window scores t = +1.81. With that many tries, a score near 2.8 is what the luckiest of them reaches with no edge at all, so only a score well above that means much.
+- The forward test has 3 pre-committed sessions so far. It needs a few dozen before it can say anything.
 
 ## The last 30 sessions
 
 | Approach | Sessions | Return | Luck range (5-95%) | t | Trades | Win rate | Avg R | Max drawdown | Worst day |
 |---|---|---|---|---|---|---|---|---|---|
-| Defaults, never changed | 30 | +1.25% | -3.3% to +6.2% | +0.45 | 144 | 41% | +0.011 | 2.12% | -0.85% |
-| Re-tuned nightly on the prior 20 sessions | 30 | +0.12% | -2.5% to +3.1% | +0.08 | 43 | 37% | -0.169 | 1.75% | -0.62% |
-| Best in hindsight (orb-short-3R-or30), not achievable | 30 | +4.47% | +0.1% to +9.9% | +1.49 | 23 | 52% | +0.559 | 0.65% | -0.55% |
+| Defaults, never changed | 30 | +2.87% | -2.3% to +8.1% | +0.91 | 146 | 43% | +0.064 | 1.97% | -0.85% |
+| Re-tuned nightly on the prior 20 sessions | 30 | +1.49% | -1.8% to +5.2% | +0.68 | 38 | 42% | -0.041 | 1.75% | -0.62% |
+| Best in hindsight (orb-short-3R-or30), not achievable | 30 | +5.65% | +0.9% to +11.4% | +1.73 | 24 | 58% | +0.708 | 0.65% | -0.56% |
 
 The re-tuned row starts later than the others because it needs 20 sessions of history first. It changed settings 2 times and stood aside on 0 sessions. "Luck range" is where the total lands when the same days are reshuffled; a range that straddles zero means the sign is not established. t is how many standard errors the average day is from zero; below about 2 is indistinguishable from chance.
 
@@ -24,41 +24,40 @@ The re-tuned row starts later than the others because it needs 20 sessions of hi
 
 | Group | Trades | Win rate | Avg R | P&L |
 |---|---|---|---|---|
-| orb | 14 | 36% | -0.072 | +49 |
-| vwap_pullback | 130 | 42% | +0.020 | +1,201 |
+| orb | 13 | 46% | +0.159 | +930 |
+| vwap_pullback | 133 | 43% | +0.055 | +1,929 |
 
 ### Defaults by side
 
 | Group | Trades | Win rate | Avg R | P&L |
 |---|---|---|---|---|
-| long | 67 | 34% | -0.157 | -1,704 |
-| short | 77 | 47% | +0.157 | +2,953 |
+| long | 67 | 34% | -0.157 | -1,722 |
+| short | 79 | 51% | +0.251 | +4,582 |
 
 ## Settings locked for the next session
 
-**ORB only, long and short, 3R target, 30-min opening range** (`orb-both-3R-or30`), tuning-window score t = +1.33 over 2026-11-11 to 2026-12-09. Unchanged.
+**ORB only, long and short, 3R target, 30-min opening range** (`orb-both-3R-or30`), tuning-window score t = +1.64 over 2026-11-12 to 2026-12-10. Unchanged.
 
 Top and bottom of the tuning window:
 
 | Settings | Score (t) | Return | Trades |
 |---|---|---|---|
-| ORB + VWAP pullback, long and short, 2R target, 30-min opening range (`both-both-2R-or30`) | +1.33 | +3.82% | 95 |
-| ORB only, long and short, 3R target, 30-min opening range (`orb-both-3R-or30`) | +1.33 | +3.72% | 28 |
-| ORB only, long and short, 2R target, 30-min opening range (`orb-both-2R-or30`) | +1.27 | +2.45% | 29 |
-| ORB only, long and short, 3R target, 15-min opening range (`orb-both-3R-or15`) | +1.21 | +2.76% | 33 |
-| VWAP pullback only, long and short, 2R target (`vwap-both-2R`) | +1.19 | +3.09% | 96 |
+| ORB + VWAP pullback, long and short, 2R target, 30-min opening range (`both-both-2R-or30`) | +1.81 | +5.65% | 98 |
+| ORB only, long and short, 3R target, 30-min opening range (`orb-both-3R-or30`) | +1.64 | +5.02% | 27 |
+| VWAP pullback only, long and short, 2R target (`vwap-both-2R`) | +1.60 | +4.25% | 98 |
+| ORB only, long and short, 3R target, 15-min opening range (`orb-both-3R-or15`) | +1.59 | +4.19% | 33 |
+| ORB only, long and short, 2R target, 15-min opening range (`orb-both-2R-or15`) | +1.55 | +2.99% | 34 |
 | ... | | | |
-| ORB + VWAP pullback, long only, 2R target, 15-min opening range (`both-long-2R-or15`) | -0.21 | -0.50% | 81 |
-| ORB + VWAP pullback, short only, 1.5R target, 30-min opening range (`both-short-1.5R-or30`) | -0.29 | -0.60% | 82 |
-| ORB + VWAP pullback, long only, 1.5R target, 15-min opening range (`both-long-1.5R-or15`) | -0.34 | -0.72% | 80 |
+| ORB + VWAP pullback, long only, 1.5R target, 30-min opening range (`both-long-1.5R-or30`) | -0.43 | -0.82% | 73 |
+| VWAP pullback only, long only, 1.5R target (`vwap-long-1.5R`) | -0.53 | -0.99% | 73 |
+| ORB + VWAP pullback, long only, 1.5R target, 15-min opening range (`both-long-1.5R-or15`) | -0.66 | -1.30% | 75 |
 
 ## Forward test ledger
 
-37 sessions recorded; 2 of them pre-committed (settings locked in this repository before the session happened). Pre-committed total: -0.39% vs -0.26% for the defaults.
+38 sessions recorded; 3 of them pre-committed (settings locked in this repository before the session happened). Pre-committed total: +1.01% vs +1.25% for the defaults.
 
 | Session | Kind | Settings | Return | Trades | Wins | Defaults that day |
 |---|---|---|---|---|---|---|
-| 2026-11-18 | walkforward | `orb-short-1.5R-or30` | +0.00% | 0 | 0 | -0.27% |
 | 2026-11-19 | walkforward | `orb-short-1.5R-or30` | +0.41% | 3 | 2 | +1.45% |
 | 2026-11-20 | walkforward | `orb-short-1.5R-or30` | +0.32% | 1 | 1 | +0.14% |
 | 2026-11-23 | walkforward | `orb-short-1.5R-or30` | +0.00% | 0 | 0 | +0.52% |
@@ -73,6 +72,7 @@ Top and bottom of the tuning window:
 | 2026-12-07 | walkforward | `orb-both-3R-or30` | +0.00% | 0 | 0 | -0.13% |
 | 2026-12-08 | forward | `orb-both-3R-or30` | -0.49% | 2 | 0 | -0.88% |
 | 2026-12-09 | forward | `orb-both-3R-or30` | +0.11% | 3 | 1 | +0.63% |
+| 2026-12-10 | forward | `orb-both-3R-or30` | +1.40% | 3 | 3 | +1.51% |
 
 `forward` rows are the real test. `walkforward` rows were reconstructed after the fact under the same rule (settings chosen only from earlier sessions), so they are fair but not pre-registered.
 
@@ -84,13 +84,13 @@ Top and bottom of the tuning window:
 
 | Track | Registered | Sessions | Return | t | Trades | Avg R forward | Avg R design | Avg R holdout |
 |---|---|---|---|---|---|---|---|---|
-| `late_momentum-E009` | 2026-12-07 | 2 | -0.47% | +0.00 | 6 | -0.101 | +0.089 | +0.055 |
-| `late_momentum-E012` | 2026-12-07 | 2 | -0.04% | +0.00 | 6 | +0.230 | +0.067 | +0.106 |
-| `late_momentum-E013` | 2026-12-07 | 2 | -0.05% | +0.00 | 6 | +0.230 | +0.102 | +0.123 |
-| `rel_strength-E014` | 2026-12-07 | 2 | -0.01% | +0.00 | 6 | +0.186 | +0.062 | +0.018 |
-| `daily_reversal-E021` | 2026-12-08 | 2 | -0.61% | +0.00 | 5 | -0.290 | +0.304 | +0.122 |
-| `daily_reversal-E022` | 2026-12-08 | 2 | +0.31% | +0.00 | 6 | +0.080 | +0.186 | +0.108 |
-| `pdh_fail-E026` | 2026-12-08 | 1 | -0.06% | +0.00 | 6 | +0.462 | +0.223 | +0.047 |
+| `late_momentum-E009` | 2026-12-07 | 3 | -0.24% | -0.33 | 9 | -0.013 | +0.089 | +0.055 |
+| `late_momentum-E012` | 2026-12-07 | 3 | -0.20% | -0.94 | 9 | +0.111 | +0.067 | +0.106 |
+| `late_momentum-E013` | 2026-12-07 | 3 | -0.21% | -0.96 | 9 | +0.111 | +0.102 | +0.123 |
+| `rel_strength-E014` | 2026-12-07 | 3 | -0.22% | -0.64 | 9 | +0.065 | +0.062 | +0.018 |
+| `daily_reversal-E021` | 2026-12-08 | 3 | -0.53% | -1.24 | 8 | -0.189 | +0.304 | +0.122 |
+| `daily_reversal-E022` | 2026-12-08 | 3 | -0.78% | -0.62 | 9 | -0.202 | +0.186 | +0.108 |
+| `pdh_fail-E026` | 2026-12-08 | 2 | +0.04% | +0.00 | 12 | +0.688 | +0.223 | +0.047 |
 
 Each track trades its own simulated account under the default hard limits, from the first session after it was registered.
 
