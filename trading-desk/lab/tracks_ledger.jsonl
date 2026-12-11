@@ -18,3 +18,10 @@
 {"day": "2026-12-10", "track": "daily_reversal-E021", "return_pct": 0.0799, "trades": 3, "wins": 1, "r_sum": -0.056}
 {"day": "2026-12-10", "track": "daily_reversal-E022", "return_pct": -1.0787, "trades": 3, "wins": 0, "r_sum": -2.295}
 {"day": "2026-12-10", "track": "pdh_fail-E026", "return_pct": 0.107, "trades": 6, "wins": 4, "r_sum": 5.48}
+{"day": "2026-12-11", "track": "late_momentum-E009", "return_pct": 0.1855, "trades": 3, "wins": 1, "r_sum": 0.116}
+{"day": "2026-12-11", "track": "late_momentum-E012", "return_pct": -0.3636, "trades": 3, "wins": 0, "r_sum": -1.12}
+{"day": "2026-12-11", "track": "late_momentum-E013", "return_pct": -0.3665, "trades": 3, "wins": 0, "r_sum": -1.12}
+{"day": "2026-12-11", "track": "rel_strength-E014", "return_pct": -0.3022, "trades": 3, "wins": 1, "r_sum": -0.816}
+{"day": "2026-12-11", "track": "daily_reversal-E021", "return_pct": -0.4099, "trades": 3, "wins": 1, "r_sum": -1.121}
+{"day": "2026-12-11", "track": "daily_reversal-E022", "return_pct": 0.3005, "trades": 3, "wins": 2, "r_sum": 0.431}
+{"day": "2026-12-11", "track": "pdh_fail-E026", "return_pct": -0.4308, "trades": 4, "wins": 1, "r_sum": -1.181}
