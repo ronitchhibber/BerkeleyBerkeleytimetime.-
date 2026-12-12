@@ -4,7 +4,7 @@ Six Grok Bot templates for a day-trading research desk, plus a Python bot that t
 
 It lives in its own folder and shares nothing with the Berkeleytime app in the rest of this repository.
 
-**Status, plainly.** The bot runs end to end offline and has 185 passing tests. It has been replayed over recent real 5-minute bars with simulated fills (see Part 3 and `lab/REPORT.md`); it has not been run against the xAI API or an Alpaca account. The strategies are standard textbook setups, and on the real sessions tested so far their results are not distinguishable from chance. Treat it as a paper-trading system until your own results say otherwise. Nothing here is financial advice.
+**Status, plainly.** The bot runs end to end offline and has 202 passing tests. It has been replayed over recent real 5-minute bars with simulated fills (see Part 3 and `lab/REPORT.md`); it has not been run against the xAI API or an Alpaca account. The strategies are standard textbook setups, and on the real sessions tested so far their results are not distinguishable from chance. Treat it as a paper-trading system until your own results say otherwise. Nothing here is financial advice.
 
 ## Quick start (no keys needed)
 
@@ -155,6 +155,8 @@ Research strategies live in `desk/playbook.py` and are switched on with `strateg
 2. **Held-back sessions.** Read only if the design gate is cleared. Gate: at least 8 trades and positive average R.
 3. **Forward test.** A survivor becomes a track in `lab/tracks.json`. Every `desk lab` run trades each active track under the default hard limits over sessions that opened after it was registered, and appends to `lab/tracks_ledger.jsonl`.
 
+Eight of the playbook's strategies (`abcd`, `orb5_vwap`, `parabolic_reversal`, `lightning_bolt`, `mountain_pass`, `vwap_false_break`, `vwap_reversal`, `red_to_green`) restate setups from the Bear Bull Traders course material (the TradeBook of August 2022 and Andrew Aziz's class decks) as rules on 5-minute bars. The course trades them by eye, on 1-minute entries, in small and mid-cap stocks with news; here they run mechanically on a fixed list of large caps, with relative volume above 100% standing in for a "stock in play". Each docstring says which numbers are the course's and which are choices made here. Fallen Angel, Extreme Reversal and the high-of-day dollar-level break need pre-market, 1-minute or order-book data and are not coded; the course's VWAP moving-average trend trade is what the default VWAP pullback already does.
+
 Every experiment is appended to `lab/experiments.jsonl`, pass or fail, and shown in the report, so the number of ideas tried stays visible. Both gates are deliberately easy to clear: about half of worthless ideas that reach the holdout will pass it by chance, and repeated looks at the same 20 sessions wear the holdout out. Promotion means "worth watching", and only the forward rows are evidence.
 
 ## Things to know before trusting it
@@ -191,7 +193,7 @@ desk/
   experiments.py      experiment gates, experiment log, forward-test tracks
   cli.py              the commands above
 lab/                  forward-test ledger, locked settings and the latest report (written by `desk lab`)
-tests/                185 tests
+tests/                202 tests
 ```
 
 Each run writes `trades.jsonl`, `decisions.jsonl` (every signal with the stage and reason it was accepted or turned down), `equity.jsonl` and `report.md` under `runs/`. The seats' outputs and the Desk Lead's accumulated lessons go under `workspace/`.

@@ -354,3 +354,80 @@ def test_midday_break_trades_the_first_close_outside_the_lunch_range_once():
     assert [(s.side, s.ts.hour, s.ts.minute) for s in out] == [(LONG, 14, 5)]   # the later drop is not a second trade
     assert feed(MiddayBreak(StrategyConfig(), {}), session("AAA", d, {0: 100.0, 30: 100.2, 70: 101.0})) == []  # after 15:00
     assert feed(MiddayBreak(StrategyConfig(), {}), session("AAA", d, {0: 100.0, 20: 101.0})) == []  # moved before lunch only
+
+
+# ---- setups taken from the Bear Bull Traders course material ---------------------------
+def course(name, bars, **params):
+    """Signals from one course setup, with the stock-in-play filter off unless asked for."""
+    out = feed(REGISTRY[name](StrategyConfig(), {"min_rvol": 0, **params}), bars)
+    return [(s.side, s.ts.hour, s.ts.minute) for s in out]
+
+
+COURSE_DAYS = trading_days(date(2026, 6, 1), 3)
+
+
+def one(closes, day=0, **kw):
+    return session("AAA", COURSE_DAYS[day], closes, **kw)
+
+
+def test_abcd_needs_a_leg_a_40_to_70_percent_pullback_and_a_break_of_b():
+    assert course("abcd", one({0: 100, 6: 102, 8: 101, 12: 102.3})) == [(LONG, 10, 35)]
+    assert course("abcd", one({0: 100, 6: 102, 8: 101.8, 12: 102.3})) == []      # pullback too shallow
+    assert course("abcd", one({0: 100, 6: 98, 8: 99, 12: 97.7})) == [(SHORT, 10, 35)]   # reverse ABCD
+
+
+def test_orb5_uses_the_first_candles_body_and_skips_a_wild_open():
+    prior = one({0: 100, 10: 101, 20: 100})
+    assert course("orb5_vwap", prior + one({0: 100.05, 3: 100.6}, day=1, open_=100.0)) == [(LONG, 9, 50)]
+    assert course("orb5_vwap", prior + one({0: 100.05, 3: 99.4}, day=1, open_=100.0)) == [(SHORT, 9, 50)]
+    assert course("orb5_vwap", prior + one({0: 101.5, 3: 102.5}, day=1, open_=100.0)) == []  # first candle wider than the daily ATR
+    out = feed(REGISTRY["orb5_vwap"](StrategyConfig(), {"min_rvol": 0}), prior + one({0: 100.05, 3: 100.6}, day=1, open_=100.0))
+    assert out[0].stop < 100.3 < out[0].entry    # the stop sits at VWAP, not at the range
+
+
+def test_parabolic_reversal_fades_only_a_stretched_move_back_to_the_ema():
+    out = feed(REGISTRY["parabolic_reversal"](StrategyConfig(), {"min_rvol": 0}), one({0: 100, 10: 102, 11: 101.6}))
+    assert [(s.side, s.ts.hour, s.ts.minute) for s in out] == [(SHORT, 10, 30)]
+    assert 100.0 < out[0].target < out[0].entry < 102.0 < out[0].stop
+    assert course("parabolic_reversal", one({0: 100, 10: 100.3, 11: 100.2})) == []   # not stretched
+
+
+def test_lightning_bolt_needs_the_shallow_pullback_and_the_second_candle():
+    path = {0: 100, 1: 98, 5: 98.6, 8: 99.5, 9: 98.5, 10: 99.3, 11: 99.5}
+    assert course("lightning_bolt", one(path), min_trend_atr=1.0) == [(LONG, 10, 30)]
+    assert course("lightning_bolt", one({**path, 9: 98.2}), min_trend_atr=1.0) == []    # pulled back too far through VWAP
+    assert course("lightning_bolt", one({**path, 11: 99.2}), min_trend_atr=1.0) == []   # no second candle in the same direction
+    mirror = {0: 100, 1: 102, 5: 101.4, 8: 100.5, 9: 101.5, 10: 100.7, 11: 100.5}
+    assert course("lightning_bolt", one(mirror), min_trend_atr=1.0) == [(SHORT, 10, 30)]
+
+
+def test_mountain_pass_shorts_a_failed_second_top_toward_vwap():
+    out = feed(REGISTRY["mountain_pass"](StrategyConfig(), {"min_rvol": 0}),
+               one({0: 100, 6: 102, 8: 101, 12: 101.9, 13: 101.6, 14: 101.1}))
+    assert [(s.side, s.ts.hour, s.ts.minute) for s in out] == [(SHORT, 10, 45)]
+    assert out[0].stop > 102.05 and out[0].target < out[0].entry
+    assert course("mountain_pass", one({0: 100, 6: 102, 8: 101, 12: 102.4, 13: 102.1, 14: 101.8})) == []  # made a new high
+
+
+def test_vwap_false_break_fades_a_cross_that_fails_quickly_only():
+    assert course("vwap_false_break", one({0: 100, 1: 99.5, 12: 99.9, 13: 99.3})) == [(SHORT, 10, 40)]
+    assert course("vwap_false_break", one({0: 100, 1: 99.5, 12: 99.9, 17: 99.3})) == []   # held above for five bars: a trend
+
+
+def test_vwap_reversal_waits_for_the_new_lows_to_stop():
+    out = feed(REGISTRY["vwap_reversal"](StrategyConfig(), {"min_rvol": 0}), one({0: 100, 3: 98, 4: 98.2, 5: 98.4, 6: 98.7}))
+    assert [(s.side, s.ts.hour, s.ts.minute) for s in out] == [(LONG, 10, 5)]
+    assert out[0].stop < 97.95 < out[0].entry < out[0].target < 100.0     # stop under the low of the day, target VWAP
+    assert course("vwap_reversal", one({0: 100, 3: 98, 4: 97.8, 5: 97.6, 6: 97.9})) == []   # still making new lows
+
+
+def test_red_to_green_trades_the_first_cross_of_yesterdays_close():
+    y = one({0: 100})
+    assert course("red_to_green", y + one({0: 99.5, 4: 100.3}, day=1, open_=99.5)) == [(LONG, 9, 55)]
+    assert course("red_to_green", y + one({0: 100.5, 4: 100.8}, day=1, open_=100.5)) == []      # opened green and stayed green
+    assert course("red_to_green", y + one({0: 100.5, 4: 99.7}, day=1, open_=100.5)) == [(SHORT, 9, 55)]
+
+
+def test_course_setups_stand_aside_when_the_stock_is_not_in_play():
+    bars = one({0: 100, 6: 102, 8: 101, 12: 102.3})
+    assert feed(REGISTRY["abcd"](StrategyConfig(), {}), bars) == []   # no volume history yet, so not known to be in play

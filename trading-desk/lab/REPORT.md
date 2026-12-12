@@ -78,7 +78,7 @@ Top and bottom of the tuning window:
 
 ## Strategy research
 
-28 ideas tested so far; 7 cleared the design gate and had the held-back sessions looked at; 7 were promoted to the forward test. With 28 tries, expect the luckiest no-edge idea to score about t = 2.6 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
+36 ideas tested so far; 7 cleared the design gate and had the held-back sessions looked at; 7 were promoted to the forward test. With 36 tries, expect the luckiest no-edge idea to score about t = 2.7 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
 
 ### Forward test of promoted strategies
 
@@ -126,3 +126,11 @@ Each track trades its own simulated account under the default hard limits, from 
 | E026 | pdh_fail | reverse=True | 81, +0.223, +1.22 | 60, +0.047 | promoted to forward test as pdh_fail-E026 |
 | E027 | inside_break | defaults | 20, +0.073, +0.23 | not looked at | rejected on design: avg +0.073R, t +0.23 (need > 0 and t >= 1.0) |
 | E028 | midday_break | defaults | 205, -0.157, -1.83 | not looked at | rejected on design: avg -0.157R, t -1.83 (need > 0 and t >= 1.0) |
+| E029 | abcd | defaults | 17, -0.430, -1.69 | not looked at | rejected on design: only 17 trades (need 20) |
+| E030 | orb5_vwap | defaults | 127, +0.057, +0.40 | not looked at | rejected on design: avg +0.057R, t +0.40 (need > 0 and t >= 1.0) |
+| E031 | parabolic_reversal | defaults; risk: min_reward_risk=1.0 | 14, +0.071, +0.29 | not looked at | rejected on design: only 14 trades (need 20) |
+| E032 | lightning_bolt | defaults | 79, -0.053, -0.32 | not looked at | rejected on design: avg -0.053R, t -0.32 (need > 0 and t >= 1.0) |
+| E033 | mountain_pass | defaults; risk: min_reward_risk=1.0 | 25, -0.098, -0.42 | not looked at | rejected on design: avg -0.098R, t -0.42 (need > 0 and t >= 1.0) |
+| E034 | vwap_false_break | defaults | 39, -0.022, -0.08 | not looked at | rejected on design: avg -0.022R, t -0.08 (need > 0 and t >= 1.0) |
+| E035 | vwap_reversal | defaults; risk: min_reward_risk=1.0 | 6, -0.150, -0.28 | not looked at | rejected on design: only 6 trades (need 20) |
+| E036 | red_to_green | defaults | 30, +0.031, +0.15 | not looked at | rejected on design: avg +0.031R, t +0.15 (need > 0 and t >= 1.0) |

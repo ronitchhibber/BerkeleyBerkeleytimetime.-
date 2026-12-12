@@ -674,8 +674,318 @@ class MiddayBreak(Experimental):
                              f"first close outside the midday range {lo:.2f}-{hi:.2f}")]
 
 
+# ---- Bear Bull Traders course --------------------------------------------------------
+# Setups from the Bear Bull Traders "TradeBook" (Aug 2022) and Andrew Aziz's class decks,
+# restated as rules on 5-minute bars. The course trades each of them only in a "stock in
+# play"; with a fixed list of large caps the nearest stand-in is relative volume above
+# 100%, which the TradeBook names for several of its setups. Where the course leaves a
+# number to the trader's eye, the default here is a choice and is named in the docstring.
+class Course(Experimental):
+    def _in_play(self, st: SymbolState) -> bool:
+        need = self.p["min_rvol"]
+        return need <= 0 or (st.rvol is not None and st.rvol >= need)
+
+    def _window(self, st: SymbolState, bar: Bar) -> bool:
+        return self._t("first") <= bar.end(st.tf_minutes).time() <= self._t("last")
+
+
+class Abcd(Course):
+    """ABCD pattern: a trending move A to B, a pullback of 40-70% to C, then entry on the
+    break of B to a new high D; stop at the low of the consolidation, target at least 2R.
+    Mirrored for shorts (reverse ABCD). At most two per side a day, as Aziz does with flags.
+    Our choice: the A-B leg must be at least `min_leg_atr` bar-ATRs."""
+
+    name = "abcd"
+    DEFAULTS = {"first": "09:45", "last": "15:00", "min_leg_atr": 4.0, "retrace_min": 0.4, "retrace_max": 0.7,
+                "min_pull_bars": 2, "target_r": 2.0, "min_rvol": 1.0, "max_per_side": 2, "buffer_atr": 0.1}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        atr, cur = st.atr or 0.0, len(st.bars) - 1
+        if not self._window(st, bar) or atr <= 0 or cur < p["min_pull_bars"] + 2 or not self._in_play(st):
+            return []
+        out: list[Signal] = []
+        for side, sign in ((LONG, 1), (SHORT, -1)):
+            hi = (lambda b: b.high) if side == LONG else (lambda b: -b.low)   # extreme in the trade's direction
+            lo = (lambda b: b.low) if side == LONG else (lambda b: -b.high)
+            b_idx = max(range(cur), key=lambda i: (hi(st.bars[i]), i))
+            if cur - b_idx - 1 < p["min_pull_bars"]:
+                continue
+            b_px = hi(st.bars[b_idx])
+            leg = b_px - min(lo(x) for x in st.bars[: b_idx + 1])
+            c_px = min(lo(x) for x in st.bars[b_idx + 1 :])
+            if leg < p["min_leg_atr"] * atr or not (p["retrace_min"] <= (b_px - c_px) / leg <= p["retrace_max"]):
+                continue
+            if sign * bar.close <= b_px or not self._once(st, side, p["max_per_side"]):
+                continue
+            dist = _clamp_stop_distance(sign * bar.close - c_px + p["buffer_atr"] * atr, atr, self.cfg)
+            out.append(self._signal(
+                st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                f"ABCD: leg of {leg / atr:.1f} ATR, pulled back {(b_px - c_px) / leg * 100:.0f}%, now through B at {sign * b_px:.2f}",
+            ))
+        return out
+
+
+class Orb5Vwap(Course):
+    """The course's 5-minute opening range breakout: the range is the body of the first
+    5-minute candle (not its wicks) and must be smaller than the daily ATR; enter on the
+    first close beyond it on the same side of VWAP; the stop is the loss of VWAP. The
+    course takes profit at chart levels; here the target is a fixed 2R."""
+
+    name = "orb5_vwap"
+    DEFAULTS = {"last": "10:30", "min_rvol": 1.0, "target_r": 2.0, "max_range_datr": 1.0, "buffer_atr": 0.1}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        atr = st.atr or 0.0
+        if len(st.bars) < 2 or bar.end(st.tf_minutes).time() > self._t("last") or atr <= 0 or st.vwap is None:
+            return []
+        first = st.bars[0]
+        if st.flags.get("o5_done") or not st.daily_atr or first.high - first.low >= p["max_range_datr"] * st.daily_atr:
+            return []
+        if bar.close > max(first.open, first.close) and bar.close > st.vwap:
+            side, sign = LONG, 1
+        elif bar.close < min(first.open, first.close) and bar.close < st.vwap:
+            side, sign = SHORT, -1
+        else:
+            return []
+        st.flags["o5_done"] = True
+        if not self._in_play(st):
+            return []
+        dist = _clamp_stop_distance(sign * (bar.close - st.vwap) + p["buffer_atr"] * atr, atr, self.cfg)
+        return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                             f"first close beyond the first 5-minute candle's body, VWAP {st.vwap:.2f} as the stop")]
+
+
+class ParabolicReversal(Course):
+    """Parabolic reversal: a stock stretched far from its 9 EMA on the 5-minute chart turns.
+    The course enters on a new 1-minute low; on 5-minute bars that becomes the first candle
+    to close against the move (below its open and the previous close). Stop beyond the
+    previous candle, target the 9 EMA. Our choice: 'extended' means `ext_atr` bar-ATRs."""
+
+    name = "parabolic_reversal"
+    DEFAULTS = {"first": "09:45", "last": "15:15", "ext_atr": 3.0, "within_bars": 2, "min_rvol": 1.0,
+                "buffer_atr": 0.1, "max_per_side": 1}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        atr, cur = st.atr or 0.0, len(st.bars) - 1
+        if atr <= 0 or st.ema9 is None or cur < 1:
+            return []
+        prev = st.bars[-2]
+        out: list[Signal] = []
+        for fade, sign, key in ((SHORT, 1, "up"), (LONG, -1, "down")):
+            seen = st.flags.get(f"pr_{key}")
+            turned = sign * (bar.close - bar.open) < 0 and sign * (bar.close - prev.close) < 0
+            if seen is not None and cur - seen <= p["within_bars"] and turned and self._window(st, bar) and self._in_play(st):
+                beyond = max(prev.high, bar.high) if fade == SHORT else min(prev.low, bar.low)
+                if sign * (bar.close - st.ema9) > 0 and self._once(st, key, p["max_per_side"]):
+                    out.append(self._signal(st, bar, fade, beyond + sign * p["buffer_atr"] * atr, st.ema9,
+                                            f"stretched {p['ext_atr']:.0f}+ ATR from the 9 EMA and turning; target the 9 EMA {st.ema9:.2f}"))
+            if sign * ((bar.high if fade == SHORT else bar.low) - st.ema9) >= p["ext_atr"] * atr:
+                st.flags[f"pr_{key}"] = cur
+        return out
+
+
+class LightningBolt(Course):
+    """Lightning bolt: price trends to VWAP and breaks through it, pulls back through VWAP
+    by less than half of the move that got it there, then closes beyond VWAP again; enter
+    on the second candle beyond VWAP on the continuation, stop at the pullback's turning
+    point. The course's first target is the earlier swing; here it is a fixed 2R.
+    Our choice: the move to VWAP must be at least `min_trend_atr` bar-ATRs."""
+
+    name = "lightning_bolt"
+    DEFAULTS = {"first": "09:40", "last": "15:00", "min_rvol": 1.0, "target_r": 2.0, "max_pull_frac": 0.5,
+                "min_trend_atr": 2.0, "buffer_atr": 0.1}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        atr, cur = st.atr or 0.0, len(st.bars) - 1
+        if atr <= 0 or st.vwap is None or cur < 1:
+            return []
+        prev_close, prev_vwap = st.bars[-2].close, st.vwap_hist[-2]
+        out: list[Signal] = []
+        for side, sign in ((LONG, 1), (SHORT, -1)):
+            s = st.flags.setdefault(f"lb_{side}", {"phase": 0})
+            lo = sign * (bar.low if side == LONG else bar.high)   # this bar's worst price for the trade, signed
+            c, v = sign * bar.close, sign * st.vwap
+            beyond = c > v
+            if s["phase"] == 0:
+                if beyond and sign * prev_close <= sign * prev_vwap:
+                    began = min(sign * (b.low if side == LONG else b.high) for b in st.bars)
+                    s.update(phase=1, trend=v - began)
+            elif s["phase"] == 1:
+                if not beyond:
+                    s.update(phase=2, pull=lo)
+            elif s["phase"] == 2:
+                s["pull"] = min(s["pull"], lo)
+                if s["trend"] < p["min_trend_atr"] * atr or v - s["pull"] > p["max_pull_frac"] * s["trend"]:
+                    s["phase"] = 0  # no real move into VWAP, or the pullback went too deep: start over
+                elif beyond:
+                    s.update(phase=3, first=c)
+            elif s["phase"] == 3:
+                if not beyond:
+                    s.update(phase=2, pull=min(s["pull"], lo))
+                elif c > s["first"]:
+                    s["phase"] = 9
+                    if self._window(st, bar) and self._in_play(st):
+                        dist = _clamp_stop_distance(c - s["pull"] + p["buffer_atr"] * atr, atr, self.cfg)
+                        out.append(self._signal(
+                            st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                            f"through VWAP {st.vwap:.2f}, pulled back through it, second candle beyond it again",
+                        ))
+        return out
+
+
+class MountainPass(Course):
+    """Mountain pass: a double top at the high of the day, well above VWAP, that fails to
+    make a new high and then crosses the 50 SMA of the 1-minute chart (the 10-bar average
+    here); enter on the second candle down after the second top, stop above the high of
+    the day, target VWAP. Mirrored for double bottoms. Our choices: how far above VWAP,
+    how deep the dip between the tops and how close the second top must be."""
+
+    name = "mountain_pass"
+    DEFAULTS = {"first": "09:50", "last": "15:00", "min_rvol": 1.0, "min_ext_atr": 2.0, "min_gap_bars": 3,
+                "tol_atr": 1.0, "min_dip_atr": 1.5, "buffer_atr": 0.1}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        atr, cur = st.atr or 0.0, len(st.bars) - 1
+        if not self._window(st, bar) or atr <= 0 or st.vwap is None or cur < p["min_gap_bars"] + 3 or cur < 10:
+            return []
+        sma = sum(b.close for b in st.bars[-10:]) / 10.0
+        one, two = st.bars[-2], st.bars[-3]   # the candle before this one, and the second top itself
+        out: list[Signal] = []
+        for fade, sign in ((SHORT, 1), (LONG, -1)):
+            hi = (lambda b: b.high) if fade == SHORT else (lambda b: -b.low)
+            lo = (lambda b: b.low) if fade == SHORT else (lambda b: -b.high)
+            prior = st.bars[: cur - 2]
+            t1 = max(range(len(prior)), key=lambda i: hi(prior[i]))
+            top = hi(prior[t1])
+            if cur - 2 - t1 < p["min_gap_bars"] or not (top - p["tol_atr"] * atr <= hi(two) <= top):
+                continue
+            if min(lo(b) for b in st.bars[t1 + 1 : cur - 2]) > top - p["min_dip_atr"] * atr:
+                continue
+            down = lambda b: sign * (b.close - b.open) < 0   # noqa: E731
+            if not (down(one) and down(bar) and sign * (bar.close - one.close) < 0 and max(hi(one), hi(bar)) <= hi(two)):
+                continue
+            if top - sign * st.vwap < p["min_ext_atr"] * atr or sign * (bar.close - st.vwap) <= 0 or sign * (bar.close - sma) >= 0:
+                continue
+            if not self._in_play(st) or not self._once(st, fade):
+                continue
+            out.append(self._signal(st, bar, fade, sign * top + sign * p["buffer_atr"] * atr, st.vwap,
+                                    f"second top at {sign * hi(two):.2f} failed under the day's extreme {sign * top:.2f}; target VWAP {st.vwap:.2f}"))
+        return out
+
+
+class VwapFalseBreak(Course):
+    """VWAP false breakout (about 10:00 to 12:00): after a session spent on one side of
+    VWAP, a close through it that cannot hold and closes back within a few bars is faded;
+    Aziz waits for the next 5-minute close as confirmation, which is the entry here. Stop
+    beyond the failed push; the course targets chart levels, here a fixed 2R."""
+
+    name = "vwap_false_break"
+    DEFAULTS = {"first": "10:00", "last": "12:00", "min_rvol": 1.0, "max_bars": 3, "min_side_frac": 0.8,
+                "target_r": 2.0, "buffer_atr": 0.1}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        atr, cur = st.atr or 0.0, len(st.bars) - 1
+        if atr <= 0 or st.vwap is None or cur < 6:
+            return []
+        prev, prev_vwap = st.bars[-2], st.vwap_hist[-2]
+        out: list[Signal] = []
+        for fade, sign, key in ((SHORT, 1, "up"), (LONG, -1, "down")):
+            if st.flags.get(f"vf_{key}_done"):
+                continue
+            beyond = sign * (bar.close - st.vwap) > 0
+            start = st.flags.get(f"vf_{key}")
+            if start is None:
+                if beyond and sign * (prev.close - prev_vwap) <= 0 and self._window(st, bar):
+                    other = sum(sign * (b.close - v) < 0 for b, v in zip(st.bars[:-1], st.vwap_hist[:-1])) / cur
+                    if other >= p["min_side_frac"]:
+                        st.flags[f"vf_{key}"] = cur
+                continue
+            if beyond and cur - start < p["max_bars"]:
+                continue
+            st.flags[f"vf_{key}_done"] = True
+            if beyond or not self._in_play(st):
+                continue  # the break held: a trend, not a false breakout
+            since = st.bars[start:]
+            extreme = max(b.high for b in since) if fade == SHORT else min(b.low for b in since)
+            dist = _clamp_stop_distance(sign * (extreme - bar.close) + p["buffer_atr"] * atr, atr, self.cfg)
+            out.append(self._signal(st, bar, fade, bar.close + sign * dist, bar.close - sign * p["target_r"] * dist,
+                                    f"close through VWAP {st.vwap:.2f} failed within {cur - start} bars"))
+        return out
+
+
+class VwapReversal(Course):
+    """VWAP reversal at the open: a weak stock below VWAP that cannot make a new 5-minute
+    low turns back toward VWAP (and the mirror for a strong one above it). Enter on a
+    close above the previous candle's high, stop at the low of the day, target VWAP.
+    Our choice: at least `min_dist_atr` bar-ATRs away from VWAP."""
+
+    name = "vwap_reversal"
+    DEFAULTS = {"first": "09:45", "last": "10:30", "min_rvol": 1.0, "hold_bars": 2, "min_dist_atr": 1.0,
+                "buffer_atr": 0.1}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        atr, cur = st.atr or 0.0, len(st.bars) - 1
+        if not self._window(st, bar) or atr <= 0 or st.vwap is None or cur < p["hold_bars"] + 1:
+            return []
+        prev = st.bars[-2]
+        out: list[Signal] = []
+        for side, sign in ((LONG, 1), (SHORT, -1)):
+            ext = (lambda b: b.low) if side == LONG else (lambda b: -b.high)
+            worst = min(ext(b) for b in st.bars)
+            if min(ext(b) for b in st.bars[-p["hold_bars"] :]) <= worst:
+                continue  # still making new lows (highs)
+            if sign * (st.vwap - bar.close) < p["min_dist_atr"] * atr:
+                continue
+            if sign * (bar.close - (prev.high if side == LONG else prev.low)) <= 0:
+                continue
+            if not self._in_play(st) or not self._once(st, side):
+                continue
+            out.append(self._signal(st, bar, side, sign * worst - sign * p["buffer_atr"] * atr, st.vwap,
+                                    f"no new 5-minute {'low' if side == LONG else 'high'} for {p['hold_bars']} bars; back toward VWAP {st.vwap:.2f}"))
+        return out
+
+
+class RedToGreen(Course):
+    """Red-to-green (and green-to-red): yesterday's close is a strong level; a stock that
+    opened below it and closes above it, on the right side of VWAP, is bought. The decks
+    give no stop or target; here the stop is under the last three bars and the target 2R."""
+
+    name = "red_to_green"
+    DEFAULTS = {"first": "09:35", "last": "12:00", "min_rvol": 1.0, "target_r": 2.0, "buffer_atr": 0.1}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        atr, cur, level = st.atr or 0.0, len(st.bars) - 1, st.prev_close
+        if not level or atr <= 0 or st.vwap is None or cur < 1:
+            return []
+        prev, day_open = st.bars[-2], st.bars[0].open
+        out: list[Signal] = []
+        for side, sign in ((LONG, 1), (SHORT, -1)):
+            if st.flags.get(f"rg_{side}") or sign * (day_open - level) >= 0:
+                continue
+            if sign * (bar.close - level) <= 0 or sign * (prev.close - level) > 0:
+                continue
+            st.flags[f"rg_{side}"] = True  # the first cross only
+            if not self._window(st, bar) or not self._in_play(st) or sign * (bar.close - st.vwap) <= 0:
+                continue
+            recent = st.bars[-3:]
+            ext = min(b.low for b in recent) if side == LONG else max(b.high for b in recent)
+            dist = _clamp_stop_distance(sign * (bar.close - ext) + p["buffer_atr"] * atr, atr, self.cfg)
+            out.append(self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                                    f"crossed yesterday's close {level:.2f} from the {'red' if side == LONG else 'green'} side"))
+        return out
+
+
 REGISTRY = {
     cls.name: cls
     for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
-                NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade, PriorDayFail, InsideBreak, MiddayBreak)
+                NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade, PriorDayFail, InsideBreak, MiddayBreak,
+                Abcd, Orb5Vwap, ParabolicReversal, LightningBolt, MountainPass, VwapFalseBreak, VwapReversal, RedToGreen)
 }

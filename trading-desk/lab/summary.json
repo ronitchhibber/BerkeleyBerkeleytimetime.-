@@ -732,10 +732,10 @@
   ],
   "ledger_days": 39,
   "research": {
-    "experiments": 28,
+    "experiments": 36,
     "holdout_looks": 7,
     "promoted": 7,
-    "noise_bar_t": 2.6,
+    "noise_bar_t": 2.7,
     "tracks": [
       {
         "id": "late_momentum-E009",
@@ -2603,6 +2603,418 @@
         "holdout": null,
         "holdout_traded": null,
         "verdict": "rejected on design: avg -0.157R, t -1.83 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E029",
+        "at": "2026-12-12T14:40:47-05:00",
+        "strategy": "abcd",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "abcd": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "ABCD pattern: a leg up, a 40-70% pullback, then a break of B to a new high continues the trend; stop at the consolidation low, 2R target; mirrored for shorts. Bear Bull Traders course (TradeBook, Aug 2022, and Andrew Aziz's class decks), restated on 5-minute bars with relative volume above 100% standing in for a stock in play.",
+        "design_window": [
+          "2026-09-25",
+          "2026-11-12"
+        ],
+        "holdout_window": [
+          "2026-11-13",
+          "2026-12-11"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 17,
+          "win_rate": 0.176,
+          "avg_r": -0.43,
+          "total_r": -7.3,
+          "day_t": -1.69,
+          "trade_t": -1.95,
+          "by_side": {
+            "long": {
+              "trades": 6,
+              "avg_r": -0.651
+            },
+            "short": {
+              "trades": 11,
+              "avg_r": -0.309
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: only 17 trades (need 20)",
+        "track": null
+      },
+      {
+        "id": "E030",
+        "at": "2026-12-12T14:40:48-05:00",
+        "strategy": "orb5_vwap",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "orb5_vwap": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "5-minute opening range breakout: first close beyond the body of the first 5-minute candle on the same side of VWAP, stop at the loss of VWAP, 2R target (the course uses chart levels). Bear Bull Traders course (TradeBook, Aug 2022, and Andrew Aziz's class decks), restated on 5-minute bars with relative volume above 100% standing in for a stock in play.",
+        "design_window": [
+          "2026-09-25",
+          "2026-11-12"
+        ],
+        "holdout_window": [
+          "2026-11-13",
+          "2026-12-11"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 127,
+          "win_rate": 0.409,
+          "avg_r": 0.057,
+          "total_r": 7.23,
+          "day_t": 0.4,
+          "trade_t": 0.47,
+          "by_side": {
+            "long": {
+              "trades": 73,
+              "avg_r": 0.052
+            },
+            "short": {
+              "trades": 54,
+              "avg_r": 0.064
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg +0.057R, t +0.40 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E031",
+        "at": "2026-12-12T14:40:49-05:00",
+        "strategy": "parabolic_reversal",
+        "params": {},
+        "risk": {
+          "min_reward_risk": 1.0
+        },
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "parabolic_reversal": {}
+            }
+          },
+          "risk": {
+            "min_reward_risk": 1.0
+          }
+        },
+        "hypothesis": "Parabolic reversal: a stock stretched at least 3 bar-ATRs from its 9 EMA snaps back to it once a candle closes against the move. Bear Bull Traders course (TradeBook, Aug 2022, and Andrew Aziz's class decks), restated on 5-minute bars with relative volume above 100% standing in for a stock in play.",
+        "design_window": [
+          "2026-09-25",
+          "2026-11-12"
+        ],
+        "holdout_window": [
+          "2026-11-13",
+          "2026-12-11"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 14,
+          "win_rate": 0.5,
+          "avg_r": 0.071,
+          "total_r": 1.0,
+          "day_t": 0.29,
+          "trade_t": 0.23,
+          "by_side": {
+            "long": {
+              "trades": 5,
+              "avg_r": -0.117
+            },
+            "short": {
+              "trades": 9,
+              "avg_r": 0.176
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: only 14 trades (need 20)",
+        "track": null
+      },
+      {
+        "id": "E032",
+        "at": "2026-12-12T14:40:50-05:00",
+        "strategy": "lightning_bolt",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "lightning_bolt": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "Lightning bolt: a break of VWAP, a shallow pullback back through it and a second candle beyond it again continues the trend; stop at the pullback low, 2R target. Bear Bull Traders course (TradeBook, Aug 2022, and Andrew Aziz's class decks), restated on 5-minute bars with relative volume above 100% standing in for a stock in play.",
+        "design_window": [
+          "2026-09-25",
+          "2026-11-12"
+        ],
+        "holdout_window": [
+          "2026-11-13",
+          "2026-12-11"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 79,
+          "win_rate": 0.418,
+          "avg_r": -0.053,
+          "total_r": -4.18,
+          "day_t": -0.32,
+          "trade_t": -0.39,
+          "by_side": {
+            "long": {
+              "trades": 32,
+              "avg_r": -0.361
+            },
+            "short": {
+              "trades": 47,
+              "avg_r": 0.157
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.053R, t -0.32 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E033",
+        "at": "2026-12-12T14:40:50-05:00",
+        "strategy": "mountain_pass",
+        "params": {},
+        "risk": {
+          "min_reward_risk": 1.0
+        },
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "mountain_pass": {}
+            }
+          },
+          "risk": {
+            "min_reward_risk": 1.0
+          }
+        },
+        "hypothesis": "Mountain pass: a failed second top at the high of the day, well above VWAP, reverses to VWAP; stop above the high of the day. Bear Bull Traders course (TradeBook, Aug 2022, and Andrew Aziz's class decks), restated on 5-minute bars with relative volume above 100% standing in for a stock in play.",
+        "design_window": [
+          "2026-09-25",
+          "2026-11-12"
+        ],
+        "holdout_window": [
+          "2026-11-13",
+          "2026-12-11"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 25,
+          "win_rate": 0.4,
+          "avg_r": -0.098,
+          "total_r": -2.44,
+          "day_t": -0.42,
+          "trade_t": -0.45,
+          "by_side": {
+            "long": {
+              "trades": 12,
+              "avg_r": -0.468
+            },
+            "short": {
+              "trades": 13,
+              "avg_r": 0.245
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.098R, t -0.42 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E034",
+        "at": "2026-12-12T14:40:51-05:00",
+        "strategy": "vwap_false_break",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "vwap_false_break": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "VWAP false breakout, 10:00-12:00: a close through VWAP that fails within three bars, after a session on the other side, is faded; 2R target. Bear Bull Traders course (TradeBook, Aug 2022, and Andrew Aziz's class decks), restated on 5-minute bars with relative volume above 100% standing in for a stock in play.",
+        "design_window": [
+          "2026-09-25",
+          "2026-11-12"
+        ],
+        "holdout_window": [
+          "2026-11-13",
+          "2026-12-11"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 39,
+          "win_rate": 0.359,
+          "avg_r": -0.022,
+          "total_r": -0.84,
+          "day_t": -0.08,
+          "trade_t": -0.1,
+          "by_side": {
+            "long": {
+              "trades": 24,
+              "avg_r": -0.1
+            },
+            "short": {
+              "trades": 15,
+              "avg_r": 0.104
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.022R, t -0.08 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E035",
+        "at": "2026-12-12T14:40:51-05:00",
+        "strategy": "vwap_reversal",
+        "params": {},
+        "risk": {
+          "min_reward_risk": 1.0
+        },
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "vwap_reversal": {}
+            }
+          },
+          "risk": {
+            "min_reward_risk": 1.0
+          }
+        },
+        "hypothesis": "VWAP reversal at the open: a stock below VWAP that stops making new 5-minute lows turns back to VWAP; stop at the low of the day. Bear Bull Traders course (TradeBook, Aug 2022, and Andrew Aziz's class decks), restated on 5-minute bars with relative volume above 100% standing in for a stock in play.",
+        "design_window": [
+          "2026-09-25",
+          "2026-11-12"
+        ],
+        "holdout_window": [
+          "2026-11-13",
+          "2026-12-11"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 6,
+          "win_rate": 0.333,
+          "avg_r": -0.15,
+          "total_r": -0.9,
+          "day_t": -0.28,
+          "trade_t": -0.26,
+          "by_side": {
+            "long": {
+              "trades": 2,
+              "avg_r": -1.042
+            },
+            "short": {
+              "trades": 4,
+              "avg_r": 0.296
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: only 6 trades (need 20)",
+        "track": null
+      },
+      {
+        "id": "E036",
+        "at": "2026-12-12T14:40:52-05:00",
+        "strategy": "red_to_green",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "red_to_green": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "Red-to-green: yesterday's close is a strong level; the first close through it from the other side, on the right side of VWAP, continues; 2R target. Bear Bull Traders course (TradeBook, Aug 2022, and Andrew Aziz's class decks), restated on 5-minute bars with relative volume above 100% standing in for a stock in play.",
+        "design_window": [
+          "2026-09-25",
+          "2026-11-12"
+        ],
+        "holdout_window": [
+          "2026-11-13",
+          "2026-12-11"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 30,
+          "win_rate": 0.4,
+          "avg_r": 0.031,
+          "total_r": 0.94,
+          "day_t": 0.15,
+          "trade_t": 0.14,
+          "by_side": {
+            "long": {
+              "trades": 13,
+              "avg_r": -0.203
+            },
+            "short": {
+              "trades": 17,
+              "avg_r": 0.21
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg +0.031R, t +0.15 (need > 0 and t >= 1.0)",
         "track": null
       }
     ]
