@@ -614,8 +614,68 @@ class PriorDayFail(Experimental):
         return out
 
 
+class InsideBreak(Experimental):
+    """Volatility contraction, then expansion: after an inside day (yesterday's range sat
+    within the day before's), trade the first close beyond yesterday's high or low
+    (Crabel's narrow-range/inside-day breakout)."""
+
+    name = "inside_break"
+    DEFAULTS = {"first": "09:45", "last": "14:00", "target_r": 2.0}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        atr = st.atr or 0.0
+        if not (self._t("first") <= bar.end(st.tf_minutes).time() <= self._t("last")) or len(st.daily) < 2 or atr <= 0:
+            return []
+        y, before = st.daily[-1], st.daily[-2]
+        if st.flags.get("ib_done") or not (y.high <= before.high and y.low >= before.low):
+            return []
+        if not (y.low <= st.bars[0].open <= y.high):
+            return []  # opened outside yesterday's range: a gap, not a break
+        if bar.close > y.high:
+            side, sign, level = LONG, 1, y.high
+        elif bar.close < y.low:
+            side, sign, level = SHORT, -1, y.low
+        else:
+            return []
+        st.flags["ib_done"] = True
+        dist = _clamp_stop_distance(sign * (bar.close - level) + 0.5 * atr, atr, self.cfg)
+        return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                             f"inside day yesterday ({y.low:.2f}-{y.high:.2f}); first close beyond {level:.2f}")]
+
+
+class MiddayBreak(Experimental):
+    """Afternoon break of the lunch-hour range: volume thins out around midday and comes
+    back in the afternoon, so the first close outside the midday range is traded as the
+    start of the afternoon move."""
+
+    name = "midday_break"
+    DEFAULTS = {"range_start": "11:30", "range_end": "13:30", "last": "15:00", "target_r": 2.0}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        end, atr = bar.end(st.tf_minutes).time(), st.atr or 0.0
+        if end <= self._t("range_end") or end > self._t("last") or atr <= 0 or st.flags.get("mb_done"):
+            return []
+        window = [b for b in st.bars
+                  if b.ts.time() >= self._t("range_start") and b.end(st.tf_minutes).time() <= self._t("range_end")]
+        if len(window) < 12:
+            return []
+        hi, lo = max(b.high for b in window), min(b.low for b in window)
+        if bar.close > hi:
+            side, sign = LONG, 1
+        elif bar.close < lo:
+            side, sign = SHORT, -1
+        else:
+            return []
+        st.flags["mb_done"] = True
+        dist = _clamp_stop_distance(sign * (bar.close - (hi + lo) / 2.0), atr, self.cfg)
+        return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                             f"first close outside the midday range {lo:.2f}-{hi:.2f}")]
+
+
 REGISTRY = {
     cls.name: cls
     for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
-                NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade, PriorDayFail)
+                NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade, PriorDayFail, InsideBreak, MiddayBreak)
 }

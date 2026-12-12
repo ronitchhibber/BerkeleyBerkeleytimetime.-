@@ -330,3 +330,27 @@ def test_pdh_fail_fades_a_break_that_comes_straight_back_and_leaves_one_that_hol
     assert [(s.side, s.ts.hour, s.ts.minute) for s in retest] == [(LONG, 10, 10)]
     assert retest[0].entry - retest[0].stop == pytest.approx(out[0].stop - out[0].entry)   # same distance, other way
     assert retest[0].target - retest[0].entry == pytest.approx(2.0 * (retest[0].entry - retest[0].stop))
+
+
+def test_inside_break_needs_an_inside_day_first():
+    from desk.playbook import InsideBreak
+
+    d = trading_days(date(2026, 6, 1), 3)
+    wide = {0: 100.0, 10: 102.0, 20: 98.0, 30: 100.0}
+    narrow = {0: 100.0, 10: 101.0, 20: 99.5, 30: 100.0}
+    today = {0: 100.0, 12: 101.5}                       # closes above 101.05 at 10:35
+    inside = session("AAA", d[0], wide) + session("AAA", d[1], narrow) + session("AAA", d[2], today)
+    out = feed(InsideBreak(StrategyConfig(), {}), inside)
+    assert [(s.side, s.ts.hour, s.ts.minute) for s in out] == [(LONG, 10, 35)]
+    not_inside = session("AAA", d[0], narrow) + session("AAA", d[1], wide) + session("AAA", d[2], {0: 100.0, 12: 102.5})
+    assert feed(InsideBreak(StrategyConfig(), {}), not_inside) == []
+
+
+def test_midday_break_trades_the_first_close_outside_the_lunch_range_once():
+    from desk.playbook import MiddayBreak
+
+    d = date(2026, 6, 1)
+    out = feed(MiddayBreak(StrategyConfig(), {}), session("AAA", d, {0: 100.0, 30: 100.2, 54: 101.0, 60: 99.0}))
+    assert [(s.side, s.ts.hour, s.ts.minute) for s in out] == [(LONG, 14, 5)]   # the later drop is not a second trade
+    assert feed(MiddayBreak(StrategyConfig(), {}), session("AAA", d, {0: 100.0, 30: 100.2, 70: 101.0})) == []  # after 15:00
+    assert feed(MiddayBreak(StrategyConfig(), {}), session("AAA", d, {0: 100.0, 20: 101.0})) == []  # moved before lunch only

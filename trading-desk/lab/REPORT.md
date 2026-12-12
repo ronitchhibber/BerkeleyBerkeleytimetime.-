@@ -1,6 +1,6 @@
 # Trading lab report
 
-Generated 2026-12-11T16:39:46-05:00. Data: Yahoo Finance 5-minute bars, sessions 2026-09-18 to 2026-12-11. Simulated fills on real 5-minute bars; no orders were sent anywhere.
+Generated 2026-12-11T16:39:46-05:00. Data: CSV data/yahoo_5m.csv, sessions 2026-09-18 to 2026-12-11. Simulated fills on real 5-minute bars; no orders were sent anywhere.
 
 ## Where things stand
 
@@ -78,7 +78,7 @@ Top and bottom of the tuning window:
 
 ## Strategy research
 
-26 ideas tested so far; 7 cleared the design gate and had the held-back sessions looked at; 7 were promoted to the forward test. With 26 tries, expect the luckiest no-edge idea to score about t = 2.6 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
+28 ideas tested so far; 7 cleared the design gate and had the held-back sessions looked at; 7 were promoted to the forward test. With 28 tries, expect the luckiest no-edge idea to score about t = 2.6 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
 
 ### Forward test of promoted strategies
 
@@ -124,3 +124,5 @@ Each track trades its own simulated account under the default hard limits, from 
 | E024 | pair_revert | defaults | 182, -0.015, -0.25 | not looked at | rejected on design: avg -0.015R, t -0.25 (need > 0 and t >= 1.0) |
 | E025 | pdh_fail | defaults | 81, -0.441, -3.24 | not looked at | rejected on design: avg -0.441R, t -3.24 (need > 0 and t >= 1.0) |
 | E026 | pdh_fail | reverse=True | 81, +0.223, +1.22 | 60, +0.047 | promoted to forward test as pdh_fail-E026 |
+| E027 | inside_break | defaults | 20, +0.073, +0.23 | not looked at | rejected on design: avg +0.073R, t +0.23 (need > 0 and t >= 1.0) |
+| E028 | midday_break | defaults | 205, -0.157, -1.83 | not looked at | rejected on design: avg -0.157R, t -1.83 (need > 0 and t >= 1.0) |
