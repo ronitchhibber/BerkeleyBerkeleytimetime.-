@@ -983,9 +983,82 @@ class RedToGreen(Course):
         return out
 
 
+class LatePeriodicity(Experimental):
+    """Intraday periodicity (Heston, Korajczyk & Sadka, 2010): a stock's return in a
+    given half hour is positively related to its return in the same half hour on
+    earlier days, relative to other stocks, because institutions repeat their trading
+    at the same time of day. Rank names by their average last-half-hour return over
+    the prior `lookback_days` full sessions; at 15:30 buy the top `n` and short the
+    bottom `n`, held to the close."""
+
+    name = "late_periodicity"
+    DEFAULTS = {"at": "15:30", "lookback_days": 5, "last_bars": 6, "n": 3, "min_excess_pct": 0.05,
+                "stop_datr": 0.25, "target_r": 3.0}
+
+    def __init__(self, cfg, params=None):
+        super().__init__(cfg, params)
+        self._hist: dict[str, list[float]] = {}
+        self._seen: dict[str, object] = {}
+        self._picks_at = None
+        self._picks: dict[str, tuple[str, float]] = {}
+
+    def _remember(self, st: SymbolState) -> None:
+        """Record the previous session's last half hour, once, whenever this symbol is next seen."""
+        prev = st.prev_session
+        if not prev or self._seen.get(st.symbol) == prev[0].ts.date():
+            return
+        self._seen[st.symbol] = prev[0].ts.date()
+        if len(prev) < 70:  # a shortened session has no 15:30-16:00 half hour
+            return
+        late = (prev[-1].close / prev[-self.p["last_bars"]].open - 1.0) * 100.0
+        self._hist[st.symbol] = (self._hist.get(st.symbol, []) + [late])[-self.p["lookback_days"]:]
+
+    def _rank(self, ts) -> dict[str, tuple[str, float]]:
+        p = self.p
+        means = {}
+        for symbol, st in self.states.items():
+            hist = self._hist.get(symbol, [])
+            if len(hist) < p["lookback_days"] or not st.bars or st.bars[-1].ts != ts:
+                continue
+            means[symbol] = sum(hist) / len(hist)
+        if len(means) < 2 * p["n"]:
+            return {}
+        centre = sum(means.values()) / len(means)
+        excess = {s: m - centre for s, m in means.items()}
+        ranked = sorted(excess, key=lambda s: (excess[s], s))
+        picks: dict[str, tuple[str, float]] = {}
+        for s in ranked[::-1][: p["n"]]:
+            if excess[s] >= p["min_excess_pct"]:
+                picks[s] = (LONG, excess[s])
+        for s in ranked[: p["n"]]:
+            if excess[s] <= -p["min_excess_pct"]:
+                picks[s] = (SHORT, excess[s])
+        return picks
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        self._remember(st)
+        if bar.end(st.tf_minutes).time() != self._t("at") or not st.daily_atr:
+            return []
+        if self._picks_at != bar.ts:
+            for other in self.states.values():
+                self._remember(other)
+            self._picks_at, self._picks = bar.ts, self._rank(bar.ts)
+        pick = self._picks.get(st.symbol)
+        if pick is None:
+            return []
+        side, excess = pick
+        dist = p["stop_datr"] * st.daily_atr
+        sign = 1 if side == LONG else -1
+        return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                             f"last half hour averaged {excess:+.2f}% vs the other names over the prior "
+                             f"{p['lookback_days']} sessions; expecting the same again into the close")]
+
+
 REGISTRY = {
     cls.name: cls
     for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
                 NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade, PriorDayFail, InsideBreak, MiddayBreak,
-                Abcd, Orb5Vwap, ParabolicReversal, LightningBolt, MountainPass, VwapFalseBreak, VwapReversal, RedToGreen)
+                Abcd, Orb5Vwap, ParabolicReversal, LightningBolt, MountainPass, VwapFalseBreak, VwapReversal, RedToGreen,
+                LatePeriodicity)
 }

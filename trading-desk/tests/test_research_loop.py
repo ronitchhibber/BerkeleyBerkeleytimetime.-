@@ -40,7 +40,8 @@ def feed(strategy, bars, tf=5):
 @pytest.mark.parametrize("name", sorted(REGISTRY))
 def test_every_research_strategy_emits_well_formed_brackets(name):
     bars = generate_bars(SYMBOLS, trading_days(date(2026, 6, 26), 25), seed=3, trend_prob=0.3)
-    params = {"pair_revert": {"pairs": [["AAPL", "NVDA"], ["SPY", "TSLA"]]}}.get(name, {})
+    params = {"pair_revert": {"pairs": [["AAPL", "NVDA"], ["SPY", "TSLA"]]},
+              "late_periodicity": {"n": 2}}.get(name, {})  # four synthetic symbols cannot fill three a side
     signals = feed(REGISTRY[name](StrategyConfig(), params), bars)
     assert signals, f"{name} never fired on 25 synthetic sessions"
     for s in signals:
@@ -431,3 +432,45 @@ def test_red_to_green_trades_the_first_cross_of_yesterdays_close():
 def test_course_setups_stand_aside_when_the_stock_is_not_in_play():
     bars = one({0: 100, 6: 102, 8: 101, 12: 102.3})
     assert feed(REGISTRY["abcd"](StrategyConfig(), {}), bars) == []   # no volume history yet, so not known to be in play
+
+
+def late_days(n=7):
+    """AAA rallies 1% in the last half hour every session, BBB falls 1%, the rest are flat."""
+    days, bars = trading_days(date(2026, 6, 1), n), []
+    for day in days:
+        bars += session("AAA", day, {0: 100.0, 75: 101.0}) + session("BBB", day, {0: 100.0, 75: 99.0})
+        bars += session("CCC", day, {0: 100.0}) + session("DDD", day, {0: 100.0})
+    bars.sort(key=lambda b: (b.ts, b.symbol))
+    return days, bars
+
+
+def test_late_periodicity_buys_the_habitual_late_riser_and_shorts_the_late_faller():
+    from desk.playbook import LatePeriodicity
+
+    days, bars = late_days()
+    out = feed(LatePeriodicity(StrategyConfig(), {"n": 1}), bars)
+    assert {(s.symbol, s.side) for s in out} == {("AAA", LONG), ("BBB", SHORT)}
+    assert {(s.ts.hour, s.ts.minute) for s in out} == {(15, 30)}
+    assert min(s.ts.date() for s in out) == days[5]  # needs five full sessions of history first
+    long = next(s for s in out if s.side == LONG)
+    assert long.stop < long.entry < long.target and round((long.target - long.entry) / (long.entry - long.stop), 6) == 3.0
+
+
+def test_late_periodicity_stands_aside_without_a_spread_or_enough_names():
+    from desk.playbook import LatePeriodicity
+
+    days, bars = late_days()
+    assert feed(LatePeriodicity(StrategyConfig(), {"n": 1, "min_excess_pct": 2.0}), bars) == []  # nobody is 2% from the pack
+    assert feed(LatePeriodicity(StrategyConfig(), {"n": 3}), bars) == []  # four names cannot fill three a side
+    flat = [b for b in bars if b.symbol in ("CCC", "DDD")]
+    assert feed(LatePeriodicity(StrategyConfig(), {"n": 1}), flat) == []
+
+
+def test_late_periodicity_ignores_shortened_sessions():
+    from desk.playbook import LatePeriodicity
+
+    days, bars = late_days(8)
+    half_day = datetime(days[2].year, days[2].month, days[2].day, 13, 0, tzinfo=ET)
+    cut = [b for b in bars if not (b.ts.date() == days[2] and b.ts >= half_day)]
+    out = feed(LatePeriodicity(StrategyConfig(), {"n": 1}), cut)
+    assert out and min(s.ts.date() for s in out) == days[6]  # the half day does not count as history

@@ -1,6 +1,6 @@
 # Trading lab report
 
-Generated 2026-12-14T16:39:26-05:00. Data: Yahoo Finance 5-minute bars, sessions 2026-09-21 to 2026-12-14. Simulated fills on real 5-minute bars; no orders were sent anywhere.
+Generated 2026-12-14T16:39:26-05:00. Data: CSV data/yahoo_5m.csv, sessions 2026-09-21 to 2026-12-14. Simulated fills on real 5-minute bars; no orders were sent anywhere.
 
 ## Where things stand
 
@@ -78,7 +78,7 @@ Top and bottom of the tuning window:
 
 ## Strategy research
 
-36 ideas tested so far; 7 cleared the design gate and had the held-back sessions looked at; 7 were promoted to the forward test. With 36 tries, expect the luckiest no-edge idea to score about t = 2.7 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
+37 ideas tested so far; 7 cleared the design gate and had the held-back sessions looked at; 7 were promoted to the forward test. With 37 tries, expect the luckiest no-edge idea to score about t = 2.7 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
 
 ### Forward test of promoted strategies
 
@@ -134,3 +134,4 @@ Each track trades its own simulated account under the default hard limits, from 
 | E034 | vwap_false_break | defaults | 39, -0.022, -0.08 | not looked at | rejected on design: avg -0.022R, t -0.08 (need > 0 and t >= 1.0) |
 | E035 | vwap_reversal | defaults; risk: min_reward_risk=1.0 | 6, -0.150, -0.28 | not looked at | rejected on design: only 6 trades (need 20) |
 | E036 | red_to_green | defaults | 30, +0.031, +0.15 | not looked at | rejected on design: avg +0.031R, t +0.15 (need > 0 and t >= 1.0) |
+| E037 | late_periodicity | defaults | 189, -0.080, -2.42 | not looked at | rejected on design: avg -0.080R, t -2.42 (need > 0 and t >= 1.0) |

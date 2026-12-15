@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-14T16:39:26-05:00",
-  "source": "Yahoo Finance 5-minute bars",
+  "source": "CSV data/yahoo_5m.csv",
   "sessions": {
     "first": "2026-09-21",
     "last": "2026-12-14",
@@ -559,20 +559,7 @@
     "expectancy_r": 0.0,
     "baseline_return_pct": 2.027
   },
-  "new_rows": [
-    {
-      "day": "2026-12-14",
-      "kind": "forward",
-      "variant": "both-both-2R-or30",
-      "label": "ORB + VWAP pullback, long and short, 2R target, 30-min opening range",
-      "train_score": 1.86,
-      "return_pct": 0.6982,
-      "trades": 6,
-      "wins": 4,
-      "r_sum": 5.266,
-      "baseline_return_pct": 0.3409
-    }
-  ],
+  "new_rows": [],
   "ledger_tail": [
     {
       "day": "2026-11-23",
@@ -757,7 +744,7 @@
   ],
   "ledger_days": 40,
   "research": {
-    "experiments": 36,
+    "experiments": 37,
     "holdout_looks": 7,
     "promoted": 7,
     "noise_bar_t": 2.7,
@@ -3040,6 +3027,56 @@
         "holdout": null,
         "holdout_traded": null,
         "verdict": "rejected on design: avg +0.031R, t +0.15 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E037",
+        "at": "2026-12-14T19:52:36-05:00",
+        "strategy": "late_periodicity",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "late_periodicity": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "Intraday periodicity (Heston, Korajczyk & Sadka 2010): institutions repeat their trading at the same time of day, so a name whose last half hour beat the other names on average over the prior five sessions tends to beat them in today's last half hour too. At 15:30 buy the top three and short the bottom three by that average, held to the close. A new signal: it uses earlier days' closing half hours, not today's move (E009-E014) or the next morning (E023). Decided beforehand: no flipped version is run if this fails.",
+        "design_window": [
+          "2026-09-28",
+          "2026-11-13"
+        ],
+        "holdout_window": [
+          "2026-11-16",
+          "2026-12-14"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 189,
+          "win_rate": 0.439,
+          "avg_r": -0.08,
+          "total_r": -15.2,
+          "day_t": -2.42,
+          "trade_t": -2.15,
+          "by_side": {
+            "long": {
+              "trades": 90,
+              "avg_r": -0.176
+            },
+            "short": {
+              "trades": 99,
+              "avg_r": 0.006
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.080R, t -2.42 (need > 0 and t >= 1.0)",
         "track": null
       }
     ]
