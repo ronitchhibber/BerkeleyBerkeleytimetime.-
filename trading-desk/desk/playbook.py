@@ -1055,10 +1055,38 @@ class LatePeriodicity(Experimental):
                              f"{p['lookback_days']} sessions; expecting the same again into the close")]
 
 
+class MarketReversal(Experimental):
+    """Market-level short-term reversal: after the index has a large day, liquidity
+    providers are paid to take the other side and part of the move comes back the next
+    session (Nagel, 2012). When the benchmark moved `min_move_pct` or more yesterday,
+    close to close, trade every name against that move from 9:35 to the close.
+    Unlike `daily_reversal`, which fades a name's move relative to the benchmark,
+    this fades the benchmark's own move."""
+
+    name = "market_reversal"
+    DEFAULTS = {"benchmark": "SPY", "min_move_pct": 0.75, "stop_datr": 0.5, "target_r": 3.0}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        if len(st.bars) != 1 or not st.daily_atr:
+            return []
+        bench = self.states.get(p["benchmark"])
+        if bench is None or len(bench.daily) < 2 or bench.daily[-2].close <= 0:
+            return []
+        market = (bench.daily[-1].close / bench.daily[-2].close - 1.0) * 100.0
+        if abs(market) < p["min_move_pct"]:
+            return []
+        side = SHORT if market > 0 else LONG
+        sign = 1 if side == LONG else -1
+        dist = p["stop_datr"] * st.daily_atr
+        return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                             f"{p['benchmark']} moved {market:+.2f}% yesterday; fading it today")]
+
+
 REGISTRY = {
     cls.name: cls
     for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
                 NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade, PriorDayFail, InsideBreak, MiddayBreak,
                 Abcd, Orb5Vwap, ParabolicReversal, LightningBolt, MountainPass, VwapFalseBreak, VwapReversal, RedToGreen,
-                LatePeriodicity)
+                LatePeriodicity, MarketReversal)
 }

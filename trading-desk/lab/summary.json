@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-15T16:39:25-05:00",
-  "source": "Yahoo Finance 5-minute bars",
+  "source": "CSV data/yahoo_5m.csv",
   "sessions": {
     "first": "2026-09-22",
     "last": "2026-12-15",
@@ -559,20 +559,7 @@
     "expectancy_r": 0.0,
     "baseline_return_pct": 3.104
   },
-  "new_rows": [
-    {
-      "day": "2026-12-15",
-      "kind": "forward",
-      "variant": "both-both-2R-or30",
-      "label": "ORB + VWAP pullback, long and short, 2R target, 30-min opening range",
-      "train_score": 2.11,
-      "return_pct": 1.3685,
-      "trades": 5,
-      "wins": 5,
-      "r_sum": 9.113,
-      "baseline_return_pct": 1.0562
-    }
-  ],
+  "new_rows": [],
   "ledger_tail": [
     {
       "day": "2026-11-24",
@@ -757,7 +744,7 @@
   ],
   "ledger_days": 41,
   "research": {
-    "experiments": 37,
+    "experiments": 38,
     "holdout_looks": 7,
     "promoted": 7,
     "noise_bar_t": 2.7,
@@ -3090,6 +3077,56 @@
         "holdout": null,
         "holdout_traded": null,
         "verdict": "rejected on design: avg -0.080R, t -2.42 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E038",
+        "at": "2026-12-15T19:51:44-05:00",
+        "strategy": "market_reversal",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "market_reversal": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "Market-level short-term reversal (Nagel 2012): after the index has a large day, those who took the other side are paid for it and part of the move comes back the next session. When SPY moved 0.75% or more yesterday, close to close, trade every name against that move from 9:35 to the close. Follows from the log: reversal at the daily horizon is the only theme that has cleared the gates, and so far it has only been tested relative to SPY (E018, E021, E022), never on the market's own move. Few independent days are expected, so the day-level t is the number to read. Decided beforehand: no flipped or re-thresholded version is run if this fails.",
+        "design_window": [
+          "2026-09-29",
+          "2026-11-16"
+        ],
+        "holdout_window": [
+          "2026-11-17",
+          "2026-12-15"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 90,
+          "win_rate": 0.467,
+          "avg_r": 0.267,
+          "total_r": 24.0,
+          "day_t": 0.7,
+          "trade_t": 1.95,
+          "by_side": {
+            "long": {
+              "trades": 60,
+              "avg_r": 0.072
+            },
+            "short": {
+              "trades": 30,
+              "avg_r": 0.656
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg +0.267R, t +0.70 (need > 0 and t >= 1.0)",
         "track": null
       }
     ]

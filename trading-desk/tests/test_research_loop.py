@@ -474,3 +474,35 @@ def test_late_periodicity_ignores_shortened_sessions():
     cut = [b for b in bars if not (b.ts.date() == days[2] and b.ts >= half_day)]
     out = feed(LatePeriodicity(StrategyConfig(), {"n": 1}), cut)
     assert out and min(s.ts.date() for s in out) == days[6]  # the half day does not count as history
+
+
+def market_days(spy_close):
+    """Three sessions: flat, then SPY closes at `spy_close` while AAA does its own thing, then flat."""
+    d = [date(2026, 6, 1), date(2026, 6, 2), date(2026, 6, 3)]
+    bars = []
+    for sym, close in (("SPY", spy_close), ("AAA", 103.0), ("BBB", 100.0)):
+        bars += session(sym, d[0], {0: 100.0}) + session(sym, d[1], {0: 100.0, 70: close}) + session(sym, d[2], {0: close})
+    bars.sort(key=lambda b: (b.ts, b.symbol))
+    return d, bars
+
+
+def test_market_reversal_fades_a_large_index_day_in_every_name():
+    from desk.playbook import MarketReversal
+
+    d, bars = market_days(99.0)  # SPY fell 1% yesterday
+    out = feed(MarketReversal(StrategyConfig(), {}), bars)
+    assert {(s.symbol, s.side, s.ts.date(), s.ts.hour, s.ts.minute) for s in out} == {
+        (sym, LONG, d[2], 9, 35) for sym in ("SPY", "AAA", "BBB")}  # AAA's own +3% does not matter
+    assert all(s.stop < s.entry < s.target for s in out)
+    d, bars = market_days(101.0)
+    assert {s.side for s in feed(MarketReversal(StrategyConfig(), {}), bars)} == {SHORT}
+
+
+def test_market_reversal_stands_aside_after_a_quiet_index_day():
+    from desk.playbook import MarketReversal
+
+    d, bars = market_days(100.5)  # +0.5% is under the 0.75% threshold
+    assert feed(MarketReversal(StrategyConfig(), {}), bars) == []
+    assert {s.side for s in feed(MarketReversal(StrategyConfig(), {"min_move_pct": 0.4}), bars)} == {SHORT}
+    no_bench = [b for b in market_days(99.0)[1] if b.symbol != "SPY"]
+    assert feed(MarketReversal(StrategyConfig(), {}), no_bench) == []
