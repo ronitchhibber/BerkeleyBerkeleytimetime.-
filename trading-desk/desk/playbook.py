@@ -1083,10 +1083,63 @@ class MarketReversal(Experimental):
                              f"{p['benchmark']} moved {market:+.2f}% yesterday; fading it today")]
 
 
+class RangeClose(Experimental):
+    """Internal bar strength: where yesterday's close sat inside yesterday's range.
+    A close near the low is short-term selling pressure that tends to lift the next
+    session, and a close near the high tends to give some back (documented mainly for
+    index ETFs). Buy at 9:35 after a close in the bottom `low` of the range, short
+    after a close in the top (above `high`); held to the close."""
+
+    name = "range_close"
+    DEFAULTS = {"low": 0.2, "high": 0.8, "min_range_datr": 0.5, "stop_datr": 0.5, "target_r": 3.0}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        if len(st.bars) != 1 or not st.daily or not st.daily_atr:
+            return []
+        y = st.daily[-1]
+        width = y.high - y.low
+        if width <= 0 or width < p["min_range_datr"] * st.daily_atr:  # a tiny range says nothing about pressure
+            return []
+        strength = (y.close - y.low) / width
+        if p["low"] < strength < p["high"]:
+            return []
+        side = LONG if strength <= p["low"] else SHORT
+        sign = 1 if side == LONG else -1
+        dist = p["stop_datr"] * st.daily_atr
+        return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                             f"yesterday closed {strength * 100:.0f}% of the way up its range; fading that today")]
+
+
+class VolumeShock(Experimental):
+    """High-volume premium (Gervais, Kaniel & Mingelgrin, 2001): a day of unusually
+    heavy volume puts a stock in front of more investors, and it tends to rise over
+    the following days whichever way it moved. Buy at 9:35 after a session whose
+    volume was `vol_mult` times the average of the sessions before it; long only."""
+
+    name = "volume_shock"
+    DEFAULTS = {"vol_mult": 1.5, "lookback_days": 20, "min_days": 10, "stop_datr": 0.5, "target_r": 3.0}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        if len(st.bars) != 1 or not st.daily_atr:
+            return []
+        days = list(st.daily)
+        before = days[-(p["lookback_days"] + 1):-1]
+        if len(before) < p["min_days"]:
+            return []
+        usual = sum(d.volume for d in before) / len(before)
+        if usual <= 0 or days[-1].volume < p["vol_mult"] * usual:
+            return []
+        dist = p["stop_datr"] * st.daily_atr
+        return [self._signal(st, bar, LONG, bar.close - dist, bar.close + p["target_r"] * dist,
+                             f"yesterday's volume was {days[-1].volume / usual:.1f}x the usual; buying the attention")]
+
+
 REGISTRY = {
     cls.name: cls
     for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
                 NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade, PriorDayFail, InsideBreak, MiddayBreak,
                 Abcd, Orb5Vwap, ParabolicReversal, LightningBolt, MountainPass, VwapFalseBreak, VwapReversal, RedToGreen,
-                LatePeriodicity, MarketReversal)
+                LatePeriodicity, MarketReversal, RangeClose, VolumeShock)
 }

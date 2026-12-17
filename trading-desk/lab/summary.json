@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-16T16:39:24-05:00",
-  "source": "Yahoo Finance 5-minute bars",
+  "source": "CSV data/yahoo_5m.csv",
   "sessions": {
     "first": "2026-09-23",
     "last": "2026-12-16",
@@ -559,20 +559,7 @@
     "expectancy_r": 0.0,
     "baseline_return_pct": 2.791
   },
-  "new_rows": [
-    {
-      "day": "2026-12-16",
-      "kind": "forward",
-      "variant": "both-both-2R-or30",
-      "label": "ORB + VWAP pullback, long and short, 2R target, 30-min opening range",
-      "train_score": 2.88,
-      "return_pct": -0.5708,
-      "trades": 6,
-      "wins": 1,
-      "r_sum": -3.204,
-      "baseline_return_pct": -0.3038
-    }
-  ],
+  "new_rows": [],
   "ledger_tail": [
     {
       "day": "2026-11-25",
@@ -757,8 +744,8 @@
   ],
   "ledger_days": 42,
   "research": {
-    "experiments": 38,
-    "holdout_looks": 7,
+    "experiments": 40,
+    "holdout_looks": 8,
     "promoted": 7,
     "noise_bar_t": 2.7,
     "tracks": [
@@ -3140,6 +3127,143 @@
         "holdout": null,
         "holdout_traded": null,
         "verdict": "rejected on design: avg +0.267R, t +0.70 (need > 0 and t >= 1.0)",
+        "track": null
+      },
+      {
+        "id": "E039",
+        "at": "2026-12-16T19:51:35-05:00",
+        "strategy": "range_close",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "range_close": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "Internal bar strength: a close in the bottom fifth of the day's range is short-term selling pressure that lifts the next session, and a close in the top fifth gives some back (documented mainly for index ETFs). Buy at 9:35 after a close near the low, short after a close near the high, held to the close. Follows from the log: reversal at the daily horizon is the only theme that has cleared the gates, and it has been measured by close-to-close return (E018, E021, E022, E038), never by where the close sat in the range. Decided beforehand: symmetric only, no one-sided or re-thresholded version if this fails.",
+        "design_window": [
+          "2026-09-30",
+          "2026-11-17"
+        ],
+        "holdout_window": [
+          "2026-11-18",
+          "2026-12-16"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 141,
+          "win_rate": 0.511,
+          "avg_r": 0.225,
+          "total_r": 31.76,
+          "day_t": 1.59,
+          "trade_t": 2.41,
+          "by_side": {
+            "long": {
+              "trades": 87,
+              "avg_r": 0.041
+            },
+            "short": {
+              "trades": 54,
+              "avg_r": 0.522
+            }
+          }
+        },
+        "holdout": {
+          "sessions": 20,
+          "trades": 90,
+          "win_rate": 0.411,
+          "avg_r": -0.139,
+          "total_r": -12.51,
+          "day_t": -0.87,
+          "trade_t": -1.39,
+          "by_side": {
+            "long": {
+              "trades": 56,
+              "avg_r": -0.311
+            },
+            "short": {
+              "trades": 34,
+              "avg_r": 0.145
+            }
+          }
+        },
+        "holdout_traded": {
+          "sessions": 20,
+          "return_pct": 0.836,
+          "t": 0.24,
+          "range_5_95": [
+            -4.98,
+            6.9
+          ],
+          "trades": 48,
+          "avg_r": 0.037,
+          "worst_day_pct": -1.34
+        },
+        "verdict": "failed holdout: avg -0.139R over 90 trades",
+        "track": null,
+        "design_traded": {
+          "sessions": 35,
+          "return_pct": 4.713,
+          "t": 1.33,
+          "range_5_95": [
+            -0.83,
+            10.95
+          ],
+          "trades": 93,
+          "avg_r": 0.146,
+          "worst_day_pct": -0.89
+        }
+      },
+      {
+        "id": "E040",
+        "at": "2026-12-16T19:51:36-05:00",
+        "strategy": "volume_shock",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "volume_shock": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "High-volume premium (Gervais, Kaniel & Mingelgrin 2001): a session with 1.5x the usual volume puts a stock in front of more investors and it tends to rise over the following days, whichever way it moved. Buy at 9:35 the next session, long only, held to the close. A new signal for this log: nothing so far has traded on the prior day's volume. Decided beforehand: no flipped or re-thresholded version if this fails.",
+        "design_window": [
+          "2026-09-30",
+          "2026-11-17"
+        ],
+        "holdout_window": [
+          "2026-11-18",
+          "2026-12-16"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 56,
+          "win_rate": 0.357,
+          "avg_r": -0.097,
+          "total_r": -5.44,
+          "day_t": -0.39,
+          "trade_t": -0.67,
+          "by_side": {
+            "long": {
+              "trades": 56,
+              "avg_r": -0.097
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.097R, t -0.39 (need > 0 and t >= 1.0)",
         "track": null
       }
     ]

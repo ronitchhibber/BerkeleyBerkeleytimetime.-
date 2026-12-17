@@ -506,3 +506,55 @@ def test_market_reversal_stands_aside_after_a_quiet_index_day():
     assert {s.side for s in feed(MarketReversal(StrategyConfig(), {"min_move_pct": 0.4}), bars)} == {SHORT}
     no_bench = [b for b in market_days(99.0)[1] if b.symbol != "SPY"]
     assert feed(MarketReversal(StrategyConfig(), {}), no_bench) == []
+
+
+def test_range_close_fades_where_yesterday_closed_in_its_range():
+    from desk.playbook import RangeClose
+
+    d = trading_days(date(2026, 6, 1), 4)
+    bars = []
+    # day 3: LOW sells off and closes on its low, TOP rallies and closes on its high, MID round-trips to the middle
+    for sym, path in (("LOW", {0: 100.0, 77: 97.0}), ("TOP", {0: 100.0, 77: 103.0}), ("MID", {0: 100.0, 30: 103.0, 77: 101.5})):
+        bars += session(sym, d[0], {0: 100.0, 40: 102.0, 77: 100.0}) + session(sym, d[1], {0: 100.0, 40: 102.0, 77: 101.0})
+        bars += session(sym, d[2], path) + session(sym, d[3], {0: path[77]})
+    bars.sort(key=lambda b: (b.ts, b.symbol))
+    out = [s for s in feed(RangeClose(StrategyConfig(), {}), bars) if s.ts.date() == d[3]]
+    assert {(s.symbol, s.side, s.ts.hour, s.ts.minute) for s in out} == {("LOW", LONG, 9, 35), ("TOP", SHORT, 9, 35)}
+    assert all((s.stop < s.entry < s.target) == (s.side == LONG) for s in out)
+
+
+def test_range_close_ignores_a_tiny_range():
+    from desk.playbook import RangeClose
+
+    d = trading_days(date(2026, 6, 1), 4)
+    bars = session("AAA", d[0], {0: 100.0, 40: 103.0, 77: 101.0}) + session("AAA", d[1], {0: 100.0, 40: 103.0, 77: 101.0})
+    bars += session("AAA", d[2], {0: 100.0}) + session("AAA", d[3], {0: 100.0})  # day 3 barely moves
+    assert [s for s in feed(RangeClose(StrategyConfig(), {}), bars) if s.ts.date() == d[3]] == []
+
+
+def volume_days(mult):
+    """Twelve quiet sessions, then one with `mult` times the volume, then the session being traded."""
+    d = trading_days(date(2026, 6, 1), 14)
+    bars = []
+    for i, day in enumerate(d):
+        for b in session("AAA", day, {0: 100.0, 40: 101.0, 77: 100.0}):
+            bars.append(Bar(b.symbol, b.ts, b.open, b.high, b.low, b.close, b.volume * (mult if i == 12 else 1.0)))
+    return d, bars
+
+
+def test_volume_shock_buys_the_session_after_unusual_volume():
+    from desk.playbook import VolumeShock
+
+    d, bars = volume_days(2.0)
+    out = feed(VolumeShock(StrategyConfig(), {}), bars)
+    assert [(s.side, s.ts.date(), s.ts.hour, s.ts.minute) for s in out] == [(LONG, d[13], 9, 35)]
+    assert out[0].stop < out[0].entry < out[0].target
+
+
+def test_volume_shock_needs_a_real_spike_and_enough_history():
+    from desk.playbook import VolumeShock
+
+    d, bars = volume_days(1.2)
+    assert feed(VolumeShock(StrategyConfig(), {}), bars) == []
+    d, bars = volume_days(2.0)
+    assert feed(VolumeShock(StrategyConfig(), {"min_days": 13}), bars) == []  # only twelve sessions before the spike
