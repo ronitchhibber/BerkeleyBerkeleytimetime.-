@@ -558,3 +558,33 @@ def test_volume_shock_needs_a_real_spike_and_enough_history():
     assert feed(VolumeShock(StrategyConfig(), {}), bars) == []
     d, bars = volume_days(2.0)
     assert feed(VolumeShock(StrategyConfig(), {"min_days": 13}), bars) == []  # only twelve sessions before the spike
+
+
+def gap_day(open_, third_close):
+    """A flat session at 100, then one that opens at `open_` and closes its third bar at `third_close`."""
+    d0, d1 = date(2026, 6, 1), date(2026, 6, 2)
+    mid = (open_ + third_close) / 2.0
+    return d1, session("AAA", d0, {0: 100.0}) + session("AAA", d1, {0: mid, 2: third_close}, open_=open_)
+
+
+def test_gap_go_trades_with_a_gap_that_holds_beyond_its_open():
+    from desk.playbook import GapGo
+
+    d1, bars = gap_day(101.0, 101.6)  # gapped up 1% and still rising after 15 minutes
+    out = feed(GapGo(StrategyConfig(), {}), bars)
+    assert [(s.side, s.ts.date(), s.ts.hour, s.ts.minute) for s in out] == [(LONG, d1, 9, 45)]
+    assert out[0].stop < out[0].entry < out[0].target
+    assert round((out[0].target - out[0].entry) / (out[0].entry - out[0].stop), 6) == 2.0
+    d1, bars = gap_day(99.0, 98.4)
+    out = feed(GapGo(StrategyConfig(), {}), bars)
+    assert [s.side for s in out] == [SHORT] and out[0].stop > out[0].entry > out[0].target
+
+
+def test_gap_go_leaves_failing_and_small_gaps_alone():
+    from desk.playbook import GapFade, GapGo
+
+    d1, failing = gap_day(101.0, 100.6)  # gapped up, now below its open: gap_fade's trade, not this one
+    assert feed(GapGo(StrategyConfig(), {}), failing) == []
+    assert [s.side for s in feed(GapFade(StrategyConfig(), {}), failing)] == [SHORT]
+    d1, small = gap_day(100.3, 100.9)
+    assert feed(GapGo(StrategyConfig(), {}), small) == []

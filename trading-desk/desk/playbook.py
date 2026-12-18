@@ -1136,10 +1136,37 @@ class VolumeShock(Experimental):
                              f"yesterday's volume was {days[-1].volume / usual:.1f}x the usual; buying the attention")]
 
 
+class GapGo(Experimental):
+    """Gap and go: a sizeable opening gap that is still extending after the first few
+    bars, on the idea that the overnight news is not fully priced at the open. The
+    other half of `gap_fade`: the same gaps, but the ones holding beyond their open
+    instead of failing. Stop behind the session's extreme so far."""
+
+    name = "gap_go"
+    DEFAULTS = {"min_gap_pct": 0.75, "confirm_bars": 3, "target_r": 2.0, "buffer_atr": 0.1}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        gap, atr = st.gap_pct, st.atr or 0.0
+        if len(st.bars) != p["confirm_bars"] or gap is None or atr <= 0:
+            return []
+        day_open = st.bars[0].open
+        if gap >= p["min_gap_pct"] and bar.close > day_open:
+            side, raw = LONG, bar.close - (min(b.low for b in st.bars) - p["buffer_atr"] * atr)
+        elif gap <= -p["min_gap_pct"] and bar.close < day_open:
+            side, raw = SHORT, (max(b.high for b in st.bars) + p["buffer_atr"] * atr) - bar.close
+        else:
+            return []
+        dist = _clamp_stop_distance(raw, atr, self.cfg)
+        sign = 1 if side == LONG else -1
+        return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                             f"gapped {gap:+.2f}% and is still beyond its open after {p['confirm_bars']} bars; going with it")]
+
+
 REGISTRY = {
     cls.name: cls
     for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
                 NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade, PriorDayFail, InsideBreak, MiddayBreak,
                 Abcd, Orb5Vwap, ParabolicReversal, LightningBolt, MountainPass, VwapFalseBreak, VwapReversal, RedToGreen,
-                LatePeriodicity, MarketReversal, RangeClose, VolumeShock)
+                LatePeriodicity, MarketReversal, RangeClose, VolumeShock, GapGo)
 }
