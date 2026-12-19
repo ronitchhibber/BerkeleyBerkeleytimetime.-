@@ -588,3 +588,29 @@ def test_gap_go_leaves_failing_and_small_gaps_alone():
     assert [s.side for s in feed(GapFade(StrategyConfig(), {}), failing)] == [SHORT]
     d1, small = gap_day(100.3, 100.9)
     assert feed(GapGo(StrategyConfig(), {}), small) == []
+
+
+def ema_day(path):
+    d0, d1 = date(2026, 6, 1), date(2026, 6, 2)
+    return session("AAA", d0, {0: 100.0}) + session("AAA", d1, path)
+
+
+def test_ema_cross_trades_the_crossover_once_per_side():
+    from desk.playbook import EmaCross
+
+    # dips so the fast average sits under the slow one, rallies through it, then does the same the other way twice
+    out = feed(EmaCross(StrategyConfig(), {}), ema_day({0: 100.0, 10: 99.0, 30: 101.0, 45: 98.0, 60: 102.0}))
+    assert [(s.side, s.ts.hour, s.ts.minute) for s in out] == [(LONG, 12, 5), (SHORT, 13, 25)]  # the second long is skipped
+    long, short = out
+    assert long.stop < long.entry < long.target and short.stop > short.entry > short.target
+    assert round((long.target - long.entry) / (long.entry - long.stop), 6) == 2.0
+
+
+def test_ema_cross_waits_for_enough_bars_and_respects_vwap():
+    from desk.playbook import EmaCross
+
+    early = ema_day({0: 100.0, 3: 99.0, 10: 101.0})  # the cross comes 11 bars in, before the slow average means anything
+    assert feed(EmaCross(StrategyConfig(), {}), early) == []
+    under = ema_day({0: 100.0, 5: 90.0, 40: 90.5})  # a cross up far below the session's VWAP
+    assert feed(EmaCross(StrategyConfig(), {}), under) == []
+    assert [s.side for s in feed(EmaCross(StrategyConfig(), {"vwap_filter": False}), under)] == [LONG]

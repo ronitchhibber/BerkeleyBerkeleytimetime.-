@@ -1163,10 +1163,41 @@ class GapGo(Experimental):
                              f"gapped {gap:+.2f}% and is still beyond its open after {p['confirm_bars']} bars; going with it")]
 
 
+class EmaCross(Experimental):
+    """Moving-average crossover: the 9-bar EMA crossing the 20-bar EMA marks a change
+    of intraday trend; trade with it when price is on the same side of VWAP. A
+    textbook trend-following entry. One trade per side per session, 2R target."""
+
+    name = "ema_cross"
+    DEFAULTS = {"min_bars": 20, "last": "15:00", "stop_atr": 1.5, "target_r": 2.0, "vwap_filter": True}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        if st.ema9 is None or st.ema20 is None:
+            return []
+        now = (st.ema9 > st.ema20) - (st.ema9 < st.ema20)
+        before, st.flags["ema_cross_rel"] = st.flags.get("ema_cross_rel", 0), now
+        if now == 0 or before != -now:  # a cross is the fast average moving from one side to the other
+            return []
+        atr = st.atr or 0.0
+        if len(st.bars) < p["min_bars"] or bar.end(st.tf_minutes).time() > self._t("last") or atr <= 0:
+            return []
+        side = LONG if now > 0 else SHORT
+        if p["vwap_filter"] and (st.vwap is None or (bar.close > st.vwap) != (side == LONG)):
+            return []
+        if not self._once(st, side):
+            return []
+        dist = _clamp_stop_distance(p["stop_atr"] * atr, atr, self.cfg)
+        sign = 1 if side == LONG else -1
+        return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                             f"9 EMA crossed {'above' if side == LONG else 'below'} the 20 EMA"
+                             + (" on the same side of VWAP" if p["vwap_filter"] else ""))]
+
+
 REGISTRY = {
     cls.name: cls
     for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
                 NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade, PriorDayFail, InsideBreak, MiddayBreak,
                 Abcd, Orb5Vwap, ParabolicReversal, LightningBolt, MountainPass, VwapFalseBreak, VwapReversal, RedToGreen,
-                LatePeriodicity, MarketReversal, RangeClose, VolumeShock, GapGo)
+                LatePeriodicity, MarketReversal, RangeClose, VolumeShock, GapGo, EmaCross)
 }
