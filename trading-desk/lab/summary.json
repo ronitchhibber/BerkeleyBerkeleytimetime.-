@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-21T16:39:36-05:00",
-  "source": "Yahoo Finance 5-minute bars",
+  "source": "CSV data/yahoo_5m.csv",
   "sessions": {
     "first": "2026-09-28",
     "last": "2026-12-21",
@@ -559,20 +559,7 @@
     "expectancy_r": 0.0,
     "baseline_return_pct": 3.436
   },
-  "new_rows": [
-    {
-      "day": "2026-12-21",
-      "kind": "forward",
-      "variant": "both-both-2R-or30",
-      "label": "ORB + VWAP pullback, long and short, 2R target, 30-min opening range",
-      "train_score": 2.76,
-      "return_pct": -0.217,
-      "trades": 5,
-      "wins": 2,
-      "r_sum": -1.671,
-      "baseline_return_pct": -0.2141
-    }
-  ],
+  "new_rows": [],
   "ledger_tail": [
     {
       "day": "2026-12-01",
@@ -757,8 +744,8 @@
   ],
   "ledger_days": 45,
   "research": {
-    "experiments": 42,
-    "holdout_looks": 8,
+    "experiments": 43,
+    "holdout_looks": 9,
     "promoted": 7,
     "noise_bar_t": 2.7,
     "tracks": [
@@ -3378,6 +3365,107 @@
         "holdout_traded": null,
         "verdict": "rejected on design: avg -0.059R, t -0.63 (need > 0 and t >= 1.0)",
         "track": null
+      },
+      {
+        "id": "E043",
+        "at": "2026-12-21T19:51:28-05:00",
+        "strategy": "noise_band",
+        "params": {
+          "symbols": [
+            "SPY",
+            "QQQ"
+          ]
+        },
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "noise_band": {
+                "symbols": [
+                  "SPY",
+                  "QQQ"
+                ]
+              }
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "The noise-band trend strategy (Zarattini, Aziz & Barbon 2024) was published for the S&P 500 ETF: index-level intraday momentum comes from hedging and rebalancing flows that push the whole market one way once it leaves its usual range. E002 ran it on all ten names and it failed (-0.073R); single stocks add idiosyncratic noise the paper never claimed to beat. Run it as published, on the index ETFs only (SPY, QQQ). Decided beforehand: no other symbol subsets or band settings are tried if this fails.",
+        "design_window": [
+          "2026-10-05",
+          "2026-11-20"
+        ],
+        "holdout_window": [
+          "2026-11-23",
+          "2026-12-21"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 50,
+          "win_rate": 0.38,
+          "avg_r": 0.429,
+          "total_r": 21.44,
+          "day_t": 1.21,
+          "trade_t": 1.33,
+          "by_side": {
+            "long": {
+              "trades": 27,
+              "avg_r": -0.513
+            },
+            "short": {
+              "trades": 23,
+              "avg_r": 1.534
+            }
+          }
+        },
+        "holdout": {
+          "sessions": 20,
+          "trades": 23,
+          "win_rate": 0.304,
+          "avg_r": -0.134,
+          "total_r": -3.08,
+          "day_t": -0.3,
+          "trade_t": -0.42,
+          "by_side": {
+            "long": {
+              "trades": 14,
+              "avg_r": -0.09
+            },
+            "short": {
+              "trades": 9,
+              "avg_r": -0.202
+            }
+          }
+        },
+        "holdout_traded": {
+          "sessions": 20,
+          "return_pct": 0.299,
+          "t": 0.32,
+          "range_5_95": [
+            -1.11,
+            1.97
+          ],
+          "trades": 23,
+          "avg_r": -0.134,
+          "worst_day_pct": -0.29
+        },
+        "verdict": "failed holdout: avg -0.134R over 23 trades",
+        "track": null,
+        "design_traded": {
+          "sessions": 35,
+          "return_pct": 2.209,
+          "t": 1.26,
+          "range_5_95": [
+            -0.42,
+            5.5
+          ],
+          "trades": 50,
+          "avg_r": 0.429,
+          "worst_day_pct": -0.27
+        }
       }
     ]
   }

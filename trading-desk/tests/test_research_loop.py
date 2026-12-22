@@ -614,3 +614,13 @@ def test_ema_cross_waits_for_enough_bars_and_respects_vwap():
     under = ema_day({0: 100.0, 5: 90.0, 40: 90.5})  # a cross up far below the session's VWAP
     assert feed(EmaCross(StrategyConfig(), {}), under) == []
     assert [s.side for s in feed(EmaCross(StrategyConfig(), {"vwap_filter": False}), under)] == [LONG]
+
+
+def test_noise_band_can_be_limited_to_named_symbols():
+    from desk.playbook import NoiseBand
+
+    bars = generate_bars(SYMBOLS, trading_days(date(2026, 6, 26), 25), seed=3, trend_prob=0.3)
+    key = lambda s: (s.symbol, s.ts, s.side)  # noqa: E731
+    every = {key(s) for s in feed(NoiseBand(StrategyConfig(), {}), bars)}
+    index_only = {key(s) for s in feed(NoiseBand(StrategyConfig(), {"symbols": ["SPY"]}), bars)}
+    assert index_only and index_only == {k for k in every if k[0] == "SPY"}

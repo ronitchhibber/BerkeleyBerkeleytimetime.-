@@ -91,10 +91,13 @@ class NoiseBand(Experimental):
 
     name = "noise_band"
     DEFAULTS = {"band_mult": 1.0, "first": "10:00", "last": "15:00", "every_min": 30, "target_r": 6.0,
-                "min_stop_atr": 1.0, "max_stop_atr": 6.0}
+                "min_stop_atr": 1.0, "max_stop_atr": 6.0,
+                "symbols": None}  # trade only these tickers (the paper's result is for the index ETF); None: all
 
     def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
         p = self.p
+        if p["symbols"] and st.symbol not in p["symbols"]:
+            return []
         close_time = bar.end(st.tf_minutes)
         if close_time.minute % p["every_min"] or not (self._t("first") <= close_time.time() <= self._t("last")):
             return []
