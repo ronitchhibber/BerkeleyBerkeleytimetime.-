@@ -624,3 +624,35 @@ def test_noise_band_can_be_limited_to_named_symbols():
     every = {key(s) for s in feed(NoiseBand(StrategyConfig(), {}), bars)}
     index_only = {key(s) for s in feed(NoiseBand(StrategyConfig(), {"symbols": ["SPY"]}), bars)}
     assert index_only and index_only == {k for k in every if k[0] == "SPY"}
+
+
+def orb_day(path):
+    d0, d1 = date(2026, 6, 1), date(2026, 6, 2)
+    return d1, session("AAA", d0, {0: 100.0}) + session("AAA", d1, path)
+
+
+def test_orb_retest_trades_the_break_when_it_dips_back_inside():
+    from desk.playbook import OrbFade, OrbRetest
+
+    # opening range tops out near 100.55; closes above it at bar 5, back inside at bar 8
+    d1, bars = orb_day({0: 100.0, 2: 100.5, 5: 101.0, 8: 100.3})
+    out = feed(OrbRetest(StrategyConfig(), {}), bars)
+    assert [(s.side, s.ts.date(), s.ts.hour, s.ts.minute) for s in out] == [(LONG, d1, 10, 15)]
+    assert out[0].stop < out[0].entry < out[0].target
+    assert round((out[0].target - out[0].entry) / (out[0].entry - out[0].stop), 6) == 2.0
+    fade = feed(OrbFade(StrategyConfig(), {"min_rr": 0.0}), bars)  # the same bar, read the other way
+    assert [(s.side, s.ts) for s in fade] == [(SHORT, out[0].ts)]
+    d1, bars = orb_day({0: 100.0, 2: 99.5, 5: 99.0, 8: 99.7})
+    out = feed(OrbRetest(StrategyConfig(), {}), bars)
+    assert [s.side for s in out] == [SHORT] and out[0].stop > out[0].entry > out[0].target
+
+
+def test_orb_retest_skips_breaks_that_hold_or_come_back_too_late():
+    from desk.playbook import OrbRetest
+
+    d1, held = orb_day({0: 100.0, 2: 100.5, 5: 101.0})
+    assert feed(OrbRetest(StrategyConfig(), {}), held) == []
+    d1, slow = orb_day({0: 100.0, 2: 100.5, 5: 101.0, 20: 100.3})  # back inside 15 bars later
+    assert feed(OrbRetest(StrategyConfig(), {}), slow) == []
+    d1, late = orb_day({0: 100.0, 2: 100.5, 40: 101.0, 43: 100.3})  # the whole thing happens after noon
+    assert feed(OrbRetest(StrategyConfig(), {}), late) == []

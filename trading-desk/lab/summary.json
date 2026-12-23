@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-22T16:39:29-05:00",
-  "source": "Yahoo Finance 5-minute bars",
+  "source": "CSV data/yahoo_5m.csv",
   "sessions": {
     "first": "2026-09-29",
     "last": "2026-12-22",
@@ -559,20 +559,7 @@
     "expectancy_r": 0.0,
     "baseline_return_pct": 2.605
   },
-  "new_rows": [
-    {
-      "day": "2026-12-22",
-      "kind": "forward",
-      "variant": "both-both-2R-or30",
-      "label": "ORB + VWAP pullback, long and short, 2R target, 30-min opening range",
-      "train_score": 2.14,
-      "return_pct": -0.7459,
-      "trades": 5,
-      "wins": 0,
-      "r_sum": -5.226,
-      "baseline_return_pct": -0.8034
-    }
-  ],
+  "new_rows": [],
   "ledger_tail": [
     {
       "day": "2026-12-02",
@@ -757,10 +744,10 @@
   ],
   "ledger_days": 46,
   "research": {
-    "experiments": 43,
+    "experiments": 44,
     "holdout_looks": 9,
     "promoted": 7,
-    "noise_bar_t": 2.7,
+    "noise_bar_t": 2.8,
     "tracks": [
       {
         "id": "late_momentum-E009",
@@ -3479,6 +3466,56 @@
           "avg_r": 0.429,
           "worst_day_pct": -0.27
         }
+      },
+      {
+        "id": "E044",
+        "at": "2026-12-22T19:51:33-05:00",
+        "strategy": "orb_retest",
+        "params": {},
+        "risk": {},
+        "core": false,
+        "overrides": {
+          "strategy": {
+            "orb_enabled": false,
+            "vwap_enabled": false,
+            "experimental": {
+              "orb_retest": {}
+            }
+          },
+          "risk": {}
+        },
+        "hypothesis": "Break and retest of the opening range: a close outside the 15-minute range that dips back inside within 30 minutes is a retest that shakes out late entries, and the break resumes; trade with the break from the dip, stop behind the move's extreme, 2R target. Follows from the log: on design, plain breakouts were flat (E007) while a break of yesterday's high or low that dipped back and was traded with the break was positive (E026, +0.223R). If that is a property of retests and not of that one level, it should show at the opening range too. The fade of the same event was flat (E004, -0.008R), so no direction was learned from it. Decided beforehand: no flipped or re-tuned version is run if this fails.",
+        "design_window": [
+          "2026-10-06",
+          "2026-11-23"
+        ],
+        "holdout_window": [
+          "2026-11-24",
+          "2026-12-22"
+        ],
+        "design": {
+          "sessions": 35,
+          "trades": 194,
+          "win_rate": 0.314,
+          "avg_r": -0.224,
+          "total_r": -43.4,
+          "day_t": -2.75,
+          "trade_t": -2.57,
+          "by_side": {
+            "long": {
+              "trades": 104,
+              "avg_r": -0.373
+            },
+            "short": {
+              "trades": 90,
+              "avg_r": -0.051
+            }
+          }
+        },
+        "holdout": null,
+        "holdout_traded": null,
+        "verdict": "rejected on design: avg -0.224R, t -2.75 (need > 0 and t >= 1.0)",
+        "track": null
       }
     ]
   }

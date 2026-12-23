@@ -1197,10 +1197,53 @@ class EmaCross(Experimental):
                              + (" on the same side of VWAP" if p["vwap_filter"] else ""))]
 
 
+class OrbRetest(Experimental):
+    """Break and retest of the opening range: price closes outside the range, then dips
+    back inside within a few bars. Read the dip as a retest that shakes out late
+    entries, and trade with the original break from there. The opening-range version
+    of `pdh_fail` with `reverse`; the same event `orb_fade` trades the other way."""
+
+    name = "orb_retest"
+    DEFAULTS = {"window_bars": 6, "last": "12:00", "buffer_atr": 0.1, "target_r": 2.0}
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        idx = len(st.bars) - 1
+        atr = st.atr or 0.0
+        if not st.or_done or idx < st.or_bars or atr <= 0:
+            return []
+        in_window = bar.end(st.tf_minutes).time() <= self._t("last")
+        out: list[Signal] = []
+        for side, level, key, sign in ((LONG, st.or_high, "up", 1), (SHORT, st.or_low, "down", -1)):
+            if st.flags.get(f"or_{key}_done"):
+                continue
+            beyond = sign * (bar.close - level) > 0
+            start = st.flags.get(f"or_{key}_idx")
+            if start is None:
+                if beyond:
+                    st.flags[f"or_{key}_idx"] = idx
+                continue
+            if idx - start > p["window_bars"]:
+                st.flags[f"or_{key}_done"] = True  # the breakout never came back; nothing to retest
+                continue
+            if beyond or bar.close == level:
+                continue
+            st.flags[f"or_{key}_done"] = True
+            if not in_window:
+                continue
+            since = st.bars[start:]
+            extreme = max(b.high for b in since) if side == LONG else min(b.low for b in since)
+            dist = _clamp_stop_distance(sign * (extreme - bar.close) + p["buffer_atr"] * atr, atr, self.cfg)
+            out.append(self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                                    f"break of the opening range {'high' if side == LONG else 'low'} {level:.2f} "
+                                    f"dipped back inside within {idx - start} bars; trading the break from the retest"))
+        return out
+
+
 REGISTRY = {
     cls.name: cls
     for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
                 NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade, PriorDayFail, InsideBreak, MiddayBreak,
                 Abcd, Orb5Vwap, ParabolicReversal, LightningBolt, MountainPass, VwapFalseBreak, VwapReversal, RedToGreen,
-                LatePeriodicity, MarketReversal, RangeClose, VolumeShock, GapGo, EmaCross)
+                LatePeriodicity, MarketReversal, RangeClose, VolumeShock, GapGo, EmaCross, OrbRetest)
 }

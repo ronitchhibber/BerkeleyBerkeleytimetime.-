@@ -1,6 +1,6 @@
 # Trading lab report
 
-Generated 2026-12-22T16:39:29-05:00. Data: Yahoo Finance 5-minute bars, sessions 2026-09-29 to 2026-12-22. Simulated fills on real 5-minute bars; no orders were sent anywhere.
+Generated 2026-12-22T16:39:29-05:00. Data: CSV data/yahoo_5m.csv, sessions 2026-09-29 to 2026-12-22. Simulated fills on real 5-minute bars; no orders were sent anywhere.
 
 ## Where things stand
 
@@ -78,7 +78,7 @@ Top and bottom of the tuning window:
 
 ## Strategy research
 
-43 ideas tested so far; 9 cleared the design gate and had the held-back sessions looked at; 7 were promoted to the forward test. With 43 tries, expect the luckiest no-edge idea to score about t = 2.7 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
+44 ideas tested so far; 9 cleared the design gate and had the held-back sessions looked at; 7 were promoted to the forward test. With 44 tries, expect the luckiest no-edge idea to score about t = 2.8 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
 
 ### Forward test of promoted strategies
 
@@ -141,3 +141,4 @@ Each track trades its own simulated account under the default hard limits, from 
 | E041 | gap_go | defaults | 87, +0.130, +0.72 | not looked at | rejected on design: avg +0.130R, t +0.72 (need > 0 and t >= 1.0) |
 | E042 | ema_cross | defaults | 216, -0.059, -0.63 | not looked at | rejected on design: avg -0.059R, t -0.63 (need > 0 and t >= 1.0) |
 | E043 | noise_band | symbols=['SPY', 'QQQ'] | 50, +0.429, +1.21 | 23, -0.134 | failed holdout: avg -0.134R over 23 trades |
+| E044 | orb_retest | defaults | 194, -0.224, -2.75 | not looked at | rejected on design: avg -0.224R, t -2.75 (need > 0 and t >= 1.0) |
