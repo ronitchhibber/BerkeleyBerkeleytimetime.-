@@ -1,6 +1,6 @@
 # Trading lab report
 
-Generated 2026-12-23T16:39:39-05:00. Data: Yahoo Finance 5-minute bars, sessions 2026-09-30 to 2026-12-23. Simulated fills on real 5-minute bars; no orders were sent anywhere.
+Generated 2026-12-23T16:39:39-05:00. Data: CSV data/yahoo_5m.csv, sessions 2026-09-30 to 2026-12-23. Simulated fills on real 5-minute bars; no orders were sent anywhere.
 
 ## Where things stand
 
@@ -78,7 +78,7 @@ Top and bottom of the tuning window:
 
 ## Strategy research
 
-44 ideas tested so far; 9 cleared the design gate and had the held-back sessions looked at; 7 were promoted to the forward test. With 44 tries, expect the luckiest no-edge idea to score about t = 2.8 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
+45 ideas tested so far; 10 cleared the design gate and had the held-back sessions looked at; 8 were promoted to the forward test. With 45 tries, expect the luckiest no-edge idea to score about t = 2.8 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
 
 ### Forward test of promoted strategies
 
@@ -91,6 +91,7 @@ Top and bottom of the tuning window:
 | `daily_reversal-E021` | 2026-12-08 | 12 | +0.28% | +0.11 | 34 | +0.015 | +0.304 | +0.122 |
 | `daily_reversal-E022` | 2026-12-08 | 12 | -1.24% | -0.54 | 35 | -0.009 | +0.186 | +0.108 |
 | `pdh_fail-E026` | 2026-12-08 | 11 | +0.31% | +0.37 | 35 | +0.320 | +0.223 | +0.047 |
+| `overnight_tug-E045` | 2026-12-23 | 0 | +0.00% | +0.00 | 0 | n/a | +0.146 | +0.035 |
 
 Each track trades its own simulated account under the default hard limits, from the first session after it was registered.
 
@@ -142,3 +143,4 @@ Each track trades its own simulated account under the default hard limits, from 
 | E042 | ema_cross | defaults | 216, -0.059, -0.63 | not looked at | rejected on design: avg -0.059R, t -0.63 (need > 0 and t >= 1.0) |
 | E043 | noise_band | symbols=['SPY', 'QQQ'] | 50, +0.429, +1.21 | 23, -0.134 | failed holdout: avg -0.134R over 23 trades |
 | E044 | orb_retest | defaults | 194, -0.224, -2.75 | not looked at | rejected on design: avg -0.224R, t -2.75 (need > 0 and t >= 1.0) |
+| E045 | overnight_tug | defaults | 202, +0.146, +1.99 | 120, +0.035 | promoted to forward test as overnight_tug-E045 |

@@ -183,5 +183,24 @@
     "hypothesis": "Follows from E025: fading a break of yesterday's high or low that dips back inside within 30 minutes lost 0.44R a trade on design (0.36R even with zero slippage), so the dip looks like a retest and the break tends to resume. Trade with the break from the dip, same stop distance, 2R target. The direction was chosen after seeing E025's design result, so the design pass is contaminated; the holdout and the forward test are the only honest checks.",
     "registered_at": "2026-12-08T19:55:27-05:00",
     "status": "active"
+  },
+  {
+    "id": "overnight_tug-E045",
+    "experiment": "E045",
+    "strategy": "overnight_tug",
+    "params": {},
+    "overrides": {
+      "strategy": {
+        "orb_enabled": false,
+        "vwap_enabled": false,
+        "experimental": {
+          "overnight_tug": {}
+        }
+      },
+      "risk": {}
+    },
+    "hypothesis": "Tug of war between overnight and intraday traders (Lou, Polk & Skouras 2019): names that have been bid up overnight keep rising overnight and give it back during the day session, because different investors trade the open and the session. Rank the ten names by average close-to-open return over the prior 10 sessions (today's gap excluded); at 9:35 short the top 3 and buy the bottom 3, stop 0.5 daily ATR, held to the close. New to the log: gap_fade and daily_reversal use one day's move, overnight_carry holds overnight; this uses a persistent trait across days. The paper's effect is monthly and across thousands of stocks, so the prior for ten megacaps over about 35 days is low. Decided beforehand: no flipped or re-tuned version is run if this fails.",
+    "registered_at": "2026-12-23T19:52:22-05:00",
+    "status": "active"
   }
 ]

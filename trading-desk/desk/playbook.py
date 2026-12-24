@@ -1240,10 +1240,69 @@ class OrbRetest(Experimental):
         return out
 
 
+class OvernightTug(Experimental):
+    """Tug of war between overnight and intraday traders (Lou, Polk & Skouras, 2019):
+    stocks that have been bid up overnight tend to keep rising overnight and to give
+    it back during the day, because different investors trade at the open and through
+    the session. Rank names by their average overnight (close-to-open) return over the
+    prior `lookback_days` sessions, today's gap excluded; at 9:35 short the top `n`
+    and buy the bottom `n`, held to the close."""
+
+    name = "overnight_tug"
+    DEFAULTS = {"lookback_days": 10, "min_days": 5, "n": 3, "min_excess_pct": 0.05,
+                "stop_datr": 0.5, "target_r": 3.0}
+
+    def __init__(self, cfg, params=None):
+        super().__init__(cfg, params)
+        self._picks_at = None
+        self._picks: dict[str, tuple[str, float]] = {}
+
+    def _rank(self, ts) -> dict[str, tuple[str, float]]:
+        p = self.p
+        means = {}
+        for symbol, st in self.states.items():
+            if not st.bars or st.bars[-1].ts != ts:
+                continue
+            days = list(st.daily)[-(p["lookback_days"] + 1):]
+            nights = [(b.open / a.close - 1.0) * 100.0 for a, b in zip(days, days[1:]) if a.close > 0]
+            if len(nights) >= p["min_days"]:
+                means[symbol] = sum(nights) / len(nights)
+        if len(means) < 2 * p["n"]:
+            return {}
+        centre = sum(means.values()) / len(means)
+        excess = {s: m - centre for s, m in means.items()}
+        ranked = sorted(excess, key=lambda s: (excess[s], s))
+        picks: dict[str, tuple[str, float]] = {}
+        for s in ranked[::-1][: p["n"]]:
+            if excess[s] >= p["min_excess_pct"]:
+                picks[s] = (SHORT, excess[s])
+        for s in ranked[: p["n"]]:
+            if excess[s] <= -p["min_excess_pct"]:
+                picks[s] = (LONG, excess[s])
+        return picks
+
+    def on_bar(self, st: SymbolState, bar: Bar) -> list[Signal]:
+        p = self.p
+        if len(st.bars) != 1 or not st.daily_atr:
+            return []
+        if self._picks_at != bar.ts:
+            self._picks_at, self._picks = bar.ts, self._rank(bar.ts)
+        pick = self._picks.get(st.symbol)
+        if pick is None:
+            return []
+        side, excess = pick
+        dist = p["stop_datr"] * st.daily_atr
+        sign = 1 if side == LONG else -1
+        return [self._signal(st, bar, side, bar.close - sign * dist, bar.close + sign * p["target_r"] * dist,
+                             f"overnight moves averaged {excess:+.2f}% a night vs the other names over the prior "
+                             f"sessions; expecting the day session to pull the other way")]
+
+
 REGISTRY = {
     cls.name: cls
     for cls in (LateMomentum, NoiseBand, VwapFade, OrbFade, GapFade, OpenFade, RelStrength, PriorDayBreak, MarketAligned,
                 NarrowOrb, VwapFlip, DailyReversal, OvernightCarry, PairRevert, OrbInPlay, ClimaxFade, PriorDayFail, InsideBreak, MiddayBreak,
                 Abcd, Orb5Vwap, ParabolicReversal, LightningBolt, MountainPass, VwapFalseBreak, VwapReversal, RedToGreen,
-                LatePeriodicity, MarketReversal, RangeClose, VolumeShock, GapGo, EmaCross, OrbRetest)
+                LatePeriodicity, MarketReversal, RangeClose, VolumeShock, GapGo, EmaCross, OrbRetest,
+                OvernightTug)
 }

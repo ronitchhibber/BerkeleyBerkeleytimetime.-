@@ -41,7 +41,7 @@ def feed(strategy, bars, tf=5):
 def test_every_research_strategy_emits_well_formed_brackets(name):
     bars = generate_bars(SYMBOLS, trading_days(date(2026, 6, 26), 25), seed=3, trend_prob=0.3)
     params = {"pair_revert": {"pairs": [["AAPL", "NVDA"], ["SPY", "TSLA"]]},
-              "late_periodicity": {"n": 2}}.get(name, {})  # four synthetic symbols cannot fill three a side
+              "late_periodicity": {"n": 2}, "overnight_tug": {"n": 2}}.get(name, {})  # four synthetic symbols cannot fill three a side
     signals = feed(REGISTRY[name](StrategyConfig(), params), bars)
     assert signals, f"{name} never fired on 25 synthetic sessions"
     for s in signals:
@@ -656,3 +656,36 @@ def test_orb_retest_skips_breaks_that_hold_or_come_back_too_late():
     assert feed(OrbRetest(StrategyConfig(), {}), slow) == []
     d1, late = orb_day({0: 100.0, 2: 100.5, 40: 101.0, 43: 100.3})  # the whole thing happens after noon
     assert feed(OrbRetest(StrategyConfig(), {}), late) == []
+
+
+def tug_days(n=9):
+    """AAA opens 1% up every session and gives it back by the close, BBB the reverse, the rest are flat."""
+    days, bars = trading_days(date(2026, 6, 1), n), []
+    for day in days:
+        bars += session("AAA", day, {0: 101.0, 40: 100.0}) + session("BBB", day, {0: 99.0, 40: 100.0})
+        bars += session("CCC", day, {0: 100.0}) + session("DDD", day, {0: 100.0})
+    bars.sort(key=lambda b: (b.ts, b.symbol))
+    return days, bars
+
+
+def test_overnight_tug_shorts_the_habitual_overnight_riser_and_buys_the_faller():
+    from desk.playbook import OvernightTug
+
+    days, bars = tug_days()
+    out = feed(OvernightTug(StrategyConfig(), {"n": 1}), bars)
+    assert {(s.symbol, s.side) for s in out} == {("AAA", SHORT), ("BBB", LONG)}
+    assert {(s.ts.hour, s.ts.minute) for s in out} == {(9, 35)}
+    assert min(s.ts.date() for s in out) == days[6]  # six prior sessions give the five nights it needs
+    short = next(s for s in out if s.side == SHORT)
+    assert short.target < short.entry < short.stop
+    assert round((short.entry - short.target) / (short.stop - short.entry), 6) == 3.0
+
+
+def test_overnight_tug_stands_aside_without_a_spread_or_enough_names():
+    from desk.playbook import OvernightTug
+
+    days, bars = tug_days()
+    assert feed(OvernightTug(StrategyConfig(), {"n": 1, "min_excess_pct": 2.0}), bars) == []  # nobody is 2% a night from the pack
+    assert feed(OvernightTug(StrategyConfig(), {"n": 3}), bars) == []  # four names cannot fill three a side
+    flat = [b for b in bars if b.symbol in ("CCC", "DDD")]
+    assert feed(OvernightTug(StrategyConfig(), {"n": 1}), flat) == []
