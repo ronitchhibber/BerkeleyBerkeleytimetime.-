@@ -1,25 +1,25 @@
 {
-  "variant": "both-both-2R-or30",
-  "label": "ORB + VWAP pullback, long and short, 2R target, 30-min opening range",
+  "variant": "orb-both-1.5R-or30",
+  "label": "ORB only, long and short, 1.5R target, 30-min opening range",
   "overrides": {
     "strategy": {
       "orb_enabled": true,
-      "vwap_enabled": true,
+      "vwap_enabled": false,
       "orb_minutes": 30,
-      "orb_r_multiple": 2.0,
-      "vwap_r_multiple": 2.0
+      "orb_r_multiple": 1.5,
+      "vwap_r_multiple": 1.5
     },
     "risk": {
       "allow_long": true,
       "allow_short": true
     }
   },
-  "train_score": 1.83,
+  "train_score": 2.2,
   "train_window": [
     "2026-11-27",
     "2026-12-24"
   ],
   "locked_after": "2026-12-24",
-  "locked_at": "2026-12-24T16:39:33-05:00",
-  "changed_from": null
+  "locked_at": "2026-12-25T16:39:40-05:00",
+  "changed_from": "both-both-2R-or30"
 }
