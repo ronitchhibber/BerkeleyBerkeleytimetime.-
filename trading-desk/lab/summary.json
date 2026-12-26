@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-25T16:39:40-05:00",
-  "source": "Yahoo Finance 5-minute bars",
+  "source": "CSV data/yahoo_5m.csv",
   "sessions": {
     "first": "2026-10-01",
     "last": "2026-12-24",
@@ -743,6 +743,23 @@
     }
   ],
   "ledger_days": 48,
+  "settled": {
+    "days": 12,
+    "first": "2026-12-08",
+    "last": "2026-12-23",
+    "return_pct": 1.48,
+    "t": 0.9,
+    "trades": 45,
+    "baseline_return_pct": 3.119,
+    "recorded_return_pct": 2.789,
+    "recorded_baseline_return_pct": 2.477,
+    "recorded_trades": 54,
+    "changed_days": 10,
+    "pending": [
+      "2026-12-24"
+    ]
+  },
+  "revision": null,
   "research": {
     "experiments": 45,
     "holdout_looks": 10,
@@ -760,7 +777,15 @@
         "forward_trades": 36,
         "forward_avg_r": -0.065,
         "design_avg_r": 0.089,
-        "holdout_avg_r": 0.055
+        "holdout_avg_r": 0.055,
+        "settled": {
+          "sessions": 12,
+          "return_pct": -0.378,
+          "t": -0.49,
+          "trades": 36,
+          "avg_r": -0.065,
+          "changed_days": 0
+        }
       },
       {
         "id": "late_momentum-E012",
@@ -773,7 +798,15 @@
         "forward_trades": 36,
         "forward_avg_r": -0.094,
         "design_avg_r": 0.067,
-        "holdout_avg_r": 0.106
+        "holdout_avg_r": 0.106,
+        "settled": {
+          "sessions": 12,
+          "return_pct": -1.316,
+          "t": -2.3,
+          "trades": 36,
+          "avg_r": -0.094,
+          "changed_days": 0
+        }
       },
       {
         "id": "late_momentum-E013",
@@ -786,7 +819,15 @@
         "forward_trades": 36,
         "forward_avg_r": -0.144,
         "design_avg_r": 0.102,
-        "holdout_avg_r": 0.123
+        "holdout_avg_r": 0.123,
+        "settled": {
+          "sessions": 12,
+          "return_pct": -1.698,
+          "t": -2.61,
+          "trades": 36,
+          "avg_r": -0.144,
+          "changed_days": 0
+        }
       },
       {
         "id": "rel_strength-E014",
@@ -799,7 +840,15 @@
         "forward_trades": 36,
         "forward_avg_r": -0.048,
         "design_avg_r": 0.062,
-        "holdout_avg_r": 0.018
+        "holdout_avg_r": 0.018,
+        "settled": {
+          "sessions": 12,
+          "return_pct": -0.932,
+          "t": -1.77,
+          "trades": 36,
+          "avg_r": -0.048,
+          "changed_days": 0
+        }
       },
       {
         "id": "daily_reversal-E021",
@@ -812,7 +861,15 @@
         "forward_trades": 35,
         "forward_avg_r": 0.013,
         "design_avg_r": 0.304,
-        "holdout_avg_r": 0.122
+        "holdout_avg_r": 0.122,
+        "settled": {
+          "sessions": 12,
+          "return_pct": 0.273,
+          "t": 0.1,
+          "trades": 34,
+          "avg_r": 0.015,
+          "changed_days": 1
+        }
       },
       {
         "id": "daily_reversal-E022",
@@ -825,7 +882,15 @@
         "forward_trades": 38,
         "forward_avg_r": -0.016,
         "design_avg_r": 0.186,
-        "holdout_avg_r": 0.108
+        "holdout_avg_r": 0.108,
+        "settled": {
+          "sessions": 12,
+          "return_pct": -1.232,
+          "t": -0.54,
+          "trades": 35,
+          "avg_r": -0.009,
+          "changed_days": 1
+        }
       },
       {
         "id": "pdh_fail-E026",
@@ -838,7 +903,15 @@
         "forward_trades": 36,
         "forward_avg_r": 0.283,
         "design_avg_r": 0.223,
-        "holdout_avg_r": 0.047
+        "holdout_avg_r": 0.047,
+        "settled": {
+          "sessions": 11,
+          "return_pct": 0.304,
+          "t": 0.37,
+          "trades": 35,
+          "avg_r": 0.32,
+          "changed_days": 0
+        }
       },
       {
         "id": "overnight_tug-E045",
@@ -851,7 +924,8 @@
         "forward_trades": 3,
         "forward_avg_r": 0.153,
         "design_avg_r": 0.146,
-        "holdout_avg_r": 0.035
+        "holdout_avg_r": 0.035,
+        "settled": null
       }
     ],
     "log": [

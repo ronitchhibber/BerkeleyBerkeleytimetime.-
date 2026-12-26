@@ -1,5 +1,5 @@
 import json
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 import pytest
 
@@ -153,6 +153,59 @@ def test_daily_run_seeds_then_scores_only_new_sessions_as_forward(tmp_path):
     assert "Forward test ledger" in report and "| forward |" in report
     # earlier rows are never rewritten
     assert [json.loads(x) for x in (tmp_path / "lab" / "ledger.jsonl").read_text().splitlines()][:6] == rows
+
+
+def test_forward_sessions_are_scored_again_once_a_later_session_exists(tmp_path):
+    days = trading_days(date(2026, 6, 26), 18)
+    bars = generate_bars(SYMBOLS, days, seed=4, trend_prob=1.0)
+    upto = lambda d: [b for b in bars if b.ts.date() <= d]  # noqa: E731
+    at = lambda d: datetime(d.year, d.month, d.day, 16, 40, tzinfo=ET)  # noqa: E731
+    read = lambda name: [json.loads(x) for x in (tmp_path / "lab" / name).read_text().splitlines()]  # noqa: E731
+
+    lab(tmp_path, upto(days[-3]), at(days[-3]))
+    one = lab(tmp_path, upto(days[-2]), at(days[-2]))
+    recorded = read("ledger.jsonl")
+    assert recorded[-1]["kind"] == "forward" and recorded[-1]["day"] == days[-2].isoformat()
+    # the session that just closed is the latest in the data: its bars may still be revised, so it waits
+    assert one["settled"] is None and not (tmp_path / "lab" / "settled.jsonl").exists()
+
+    # overnight the data source revises that session; the next run sees different bars for it
+    other = generate_bars(SYMBOLS, days, seed=9, trend_prob=1.0)
+    revised = sorted([b for b in bars if b.ts.date() != days[-2]] + [b for b in other if b.ts.date() == days[-2]],
+                     key=lambda b: b.ts)
+    two = lab(tmp_path, revised, at(days[-1]))
+    settled = read("settled.jsonl")
+    assert [(r["kind"], r["id"], r["day"]) for r in settled] == [("settings", recorded[-1]["variant"], days[-2].isoformat())]
+    assert settled[0]["recorded_return_pct"] == recorded[-1]["return_pct"]
+    assert settled[0]["return_pct"] != recorded[-1]["return_pct"]  # same settings, revised bars, a different day
+    assert two["settled"]["days"] == 1 and two["settled"]["changed_days"] == 1
+    assert two["settled"]["pending"] == [days[-1].isoformat()]
+    assert read("ledger.jsonl")[: len(recorded)] == recorded  # the row written on the day is never changed
+    assert "Settled re-score" in (tmp_path / "lab" / "REPORT.md").read_text()
+
+    lab(tmp_path, revised, at(days[-1]) + timedelta(hours=2))
+    assert read("settled.jsonl") == settled  # and a settled row is never rewritten or repeated
+
+
+def test_revisions_counts_what_changed_in_the_previous_downloads_latest_session():
+    from dataclasses import replace
+
+    from desk.settle import describe_revisions, revisions
+
+    days = trading_days(date(2026, 6, 26), 3)
+    bars = generate_bars(SYMBOLS, days, seed=4)
+    previous = [b for b in bars if b.ts.date() <= days[-2]]
+    assert revisions([], bars) is None
+    same = revisions(previous, bars)
+    assert same["day"] == days[-2].isoformat() and same["volume_changed"] == same["price_changed"] == same["dropped"] == 0
+    assert "did not change" in describe_revisions(same)
+
+    last = [b for b in previous if b.ts.date() == days[-2]]
+    revised = [b for b in bars if b.ts.date() != days[-2]]
+    revised += [replace(b, volume=b.volume * 2) for b in last[:-2]] + [replace(last[-2], close=last[-2].close + 1.0)]
+    r = revisions(previous, revised)  # every bar but two doubled in volume, one moved in price, one vanished
+    assert (r["bars"], r["dropped"], r["price_changed"], r["volume_changed"]) == (len(last), 1, 1, len(last) - 2)
+    assert 1.9 < r["volume_ratio"] <= 2.0 and "were dropped" in describe_revisions(r)
 
 
 def test_lab_needs_enough_sessions(tmp_path):

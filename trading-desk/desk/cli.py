@@ -195,19 +195,29 @@ def cmd_lab(args) -> int:
 
     cfg = _config(args)
     now = datetime.now(ET)
+    revision = None
     if args.csv:
         bars, source = read_csv(args.csv), f"CSV {args.csv}"
     else:
+        from .settle import describe_revisions, revisions
+
+        cache = Path("data") / "yahoo_5m.csv"
+        previous = complete_sessions(read_csv(cache), now=now) if cache.exists() else []
         _say(f"fetching {cfg.strategy.timeframe_minutes}-minute bars for {len(cfg.symbols)} symbols from Yahoo Finance")
         bars = fetch_bars(cfg.symbols, tf_minutes=cfg.strategy.timeframe_minutes)
         source = "Yahoo Finance 5-minute bars"
-        write_csv(Path("data") / "yahoo_5m.csv", bars)
+        if cache.exists():
+            cache.replace(cache.with_name("yahoo_5m.prev.csv"))  # kept locally to see how much the source revises
+        write_csv(cache, bars)
+        revision = revisions(previous, bars)
+        if revision:
+            _say(describe_revisions(revision))
     bars = complete_sessions(bars, now=now)
     if not bars:
         raise SystemExit("no complete sessions to test on")
     summary = run_lab(
         bars, Path(args.lab_dir), base=cfg, train=args.train, window=args.window,
-        workers=args.workers or min(4, os.cpu_count() or 1), now=now, source=source, log=_say,
+        workers=args.workers or min(4, os.cpu_count() or 1), now=now, source=source, log=_say, revision=revision,
     )
     _say((Path(args.lab_dir) / "REPORT.md").read_text())
     new = summary["new_rows"]

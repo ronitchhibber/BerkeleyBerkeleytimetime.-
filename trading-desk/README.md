@@ -4,7 +4,7 @@ Six Grok Bot templates for a day-trading research desk, plus a Python bot that t
 
 It lives in its own folder and shares nothing with the Berkeleytime app in the rest of this repository.
 
-**Status, plainly.** The bot runs end to end offline and has 228 passing tests. It has been replayed over recent real 5-minute bars with simulated fills (see Part 3 and `lab/REPORT.md`); it has not been run against the xAI API or an Alpaca account. The strategies are standard textbook setups, and on the real sessions tested so far their results are not distinguishable from chance. Treat it as a paper-trading system until your own results say otherwise. Nothing here is financial advice.
+**Status, plainly.** The bot runs end to end offline and has 231 passing tests. It has been replayed over recent real 5-minute bars with simulated fills (see Part 3 and `lab/REPORT.md`); it has not been run against the xAI API or an Alpaca account. The strategies are standard textbook setups, and on the real sessions tested so far their results are not distinguishable from chance. Treat it as a paper-trading system until your own results say otherwise. Nothing here is financial advice.
 
 ## Quick start (no keys needed)
 
@@ -137,6 +137,7 @@ How to read it:
 - A ledger row is `forward` only when its settings were written down before that session opened. Committing `lab/` after each run makes that checkable from git history. `walkforward` rows were reconstructed afterwards under the same rule.
 - `t` is how many standard errors the average day is from zero. Below about 2 is chance. With 45 variants tried, the luckiest one reaches about 2.8 with no edge at all.
 - The report compares re-tuning against leaving the defaults alone on the same days. If re-tuning does not win that comparison in the forward rows, it is curve-fitting.
+- Yahoo revises a session's bars after the close, mostly volumes, which moves VWAP and the volume filters. A forward row is written about forty minutes after the bell, so it is scored on provisional bars, and the same session replayed a day later can take different trades. Each forward session is therefore scored a second time, with the settings (or track) that were locked for it, once a later session exists in the data. The second score goes to `lab/settled.jsonl` and is shown next to the first in the report; neither file is ever rewritten. Where the two disagree, trust the settled one: it uses the same bars as every backtest here. Neither is exactly what a live feed showed at the time; a broker's own data (Alpaca) removes the question. Each download also reports how much the previous download's latest session changed.
 - Sixty sessions is too little to establish or rule out a small edge. More history (Alpaca serves years of 5-minute bars with a free key: `desk fetch`, then `desk lab --csv`) helps more than more tuning.
 
 The lab does not send orders and does not change what `desk run` trades; `lab/champion.json` is a record, not a live config.
@@ -189,11 +190,12 @@ desk/
   llm/                mock.py, xai.py, anthropic_client.py
   journal.py          trade and decision logs, statistics, reports
   lab.py              replay on real sessions, forward-test ledger, nightly re-tune
+  settle.py           second scoring of forward sessions once their bars have settled
   playbook.py         research strategies under test (not part of the default desk)
   experiments.py      experiment gates, experiment log, forward-test tracks
   cli.py              the commands above
 lab/                  forward-test ledger, locked settings and the latest report (written by `desk lab`)
-tests/                228 tests
+tests/                231 tests
 ```
 
 Each run writes `trades.jsonl`, `decisions.jsonl` (every signal with the stage and reason it was accepted or turned down), `equity.jsonl` and `report.md` under `runs/`. The seats' outputs and the Desk Lead's accumulated lessons go under `workspace/`.

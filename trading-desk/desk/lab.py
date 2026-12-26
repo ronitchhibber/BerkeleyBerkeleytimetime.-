@@ -11,6 +11,10 @@ Each run:
 A day's settings are always chosen from sessions before it. The ledger marks a
 day `forward` when the settings were written down before that session existed,
 and `walkforward` when they were reconstructed afterwards under the same rule.
+
+The data source revises a session's bars after the close, so a forward row is
+scored on provisional bars. `desk/settle.py` scores each forward session a second
+time once a later session exists, into a separate append-only file.
 """
 
 from __future__ import annotations
@@ -296,6 +300,7 @@ def run_lab(
     now: datetime | None = None,
     source: str = "",
     log: Callable[[str], None] = lambda _m: None,
+    revision: dict | None = None,
 ) -> dict:
     base = base or Config()
     grid = grid or build_grid()
@@ -399,8 +404,15 @@ def run_lab(
         "ledger_days": len(ledger),
     }
     from .experiments import research_summary, score_tracks
+    from .settle import settings_summary, settle
 
     score_tracks(bars, lab_dir, base=base, now=now or datetime.now(ET), log=log)
+    settle(bars, lab_dir, results, base=base, now=now or datetime.now(ET), log=log)
+    summary["settled"] = settings_summary(lab_dir)
+    previous_summary = lab_dir / "summary.json"
+    if revision is None and previous_summary.exists():  # a re-run from the saved file keeps the last download's finding
+        revision = json.loads(previous_summary.read_text()).get("revision")
+    summary["revision"] = revision
     summary["research"] = research_summary(lab_dir)
     (lab_dir / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     (lab_dir / "REPORT.md").write_text(render(summary))
@@ -464,6 +476,13 @@ def verdict(summary: dict) -> list[str]:
     else:
         lines.append(
             f"Forward test: {fwd['return_pct']:+.2f}% over {fwd['days']} pre-committed sessions (t = {fwd['t']:+.2f})."
+        )
+    st = summary.get("settled")
+    if st:
+        lines.append(
+            f"Scored again on settled bars, the {st['days']} pre-committed session{'s' if st['days'] != 1 else ''} to {st['last']} "
+            f"returned {st['return_pct']:+.2f}% against {st['baseline_return_pct']:+.2f}% for the defaults; the rows written on the day "
+            f"said {st['recorded_return_pct']:+.2f}% against {st['recorded_baseline_return_pct']:+.2f}%. Trust the settled figures."
         )
     return lines
 
@@ -553,6 +572,30 @@ def render(summary: dict) -> str:
         "(settings chosen only from earlier sessions), so they are fair but not pre-registered.",
         "",
     ]
+    st = s.get("settled")
+    if st:
+        pending = f" Not yet settled: {', '.join(st['pending'])}." if st["pending"] else ""
+        lines += [
+            "### Settled re-score",
+            "",
+            "The data source revises a session's bars after the close, and the rows above are written about forty minutes after "
+            "the bell. Each pre-committed session is therefore scored a second time, with the same locked settings, once a later "
+            "session exists in the data. The second score is kept in `lab/settled.jsonl`; the rows above are never changed.",
+            "",
+            "| Pre-committed sessions | Re-tuned settings | Defaults | Trades |",
+            "|---|---|---|---|",
+            f"| {st['days']} ({st['first']} to {st['last']}), as recorded on the day | {st['recorded_return_pct']:+.2f}% | "
+            f"{st['recorded_baseline_return_pct']:+.2f}% | {st['recorded_trades']} |",
+            f"| The same sessions on settled bars | {st['return_pct']:+.2f}% | {st['baseline_return_pct']:+.2f}% | {st['trades']} |",
+            "",
+            f"{st['changed_days']} of the {st['days']} sessions came out differently on settled bars (a different trade count, or a "
+            f"return at least 0.01 points away). The settled figures are the ones to trust.{pending}",
+            "",
+        ]
+        if s.get("revision"):
+            from .settle import describe_revisions
+
+            lines += [describe_revisions(s["revision"]), ""]
     if s.get("research"):
         from .experiments import render_research
 

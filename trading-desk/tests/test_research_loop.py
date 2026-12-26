@@ -186,6 +186,31 @@ def test_tracks_are_scored_only_on_sessions_after_registration(tmp_path):
     assert len(read_jsonl(tmp_path / "tracks_ledger.jsonl")) == 2
 
 
+def test_track_sessions_are_scored_again_once_a_later_session_exists(tmp_path):
+    from desk.settle import settle, track_summary
+
+    days = trading_days(date(2026, 6, 26), 12)
+    bars = generate_bars(SYMBOLS, days, seed=4, trend_prob=1.0)
+    registered = datetime(days[-4].year, days[-4].month, days[-4].day, 17, 0, tzinfo=ET)
+    track = experiments.register_track(tmp_path, "E001", "pdh_break", {}, spec_overrides("pdh_break", {}), "test", registered)
+    base, now = Config(symbols=SYMBOLS), datetime(2026, 6, 26, 17, 0, tzinfo=ET)
+    upto = [b for b in bars if b.ts.date() <= days[-2]]
+    recorded = score_tracks(upto, tmp_path, base=base, now=now)
+    assert [r["day"] for r in recorded] == [days[-3].isoformat(), days[-2].isoformat()]
+
+    first = settle(upto, tmp_path, {}, base=base, now=now)
+    # only the session with a later one after it; the latest may still be revised
+    assert [(r["kind"], r["id"], r["day"]) for r in first] == [("track", track, days[-3].isoformat())]
+    assert first[0]["return_pct"] == recorded[0]["return_pct"] == first[0]["recorded_return_pct"]  # same bars, same score
+
+    score_tracks(bars, tmp_path, base=base, now=now)
+    second = settle(bars, tmp_path, {}, base=base, now=now)
+    assert [r["day"] for r in second] == [days[-2].isoformat()]
+    assert settle(bars, tmp_path, {}, base=base, now=now) == []
+    assert track_summary(tmp_path)[track]["sessions"] == 2 and track_summary(tmp_path)[track]["changed_days"] == 0
+    assert len(read_jsonl(tmp_path / "tracks_ledger.jsonl")) == 3  # the rows written on the day are untouched
+
+
 def test_retired_tracks_stop_being_scored_but_keep_their_rows(tmp_path):
     days = trading_days(date(2026, 6, 26), 12)
     bars = generate_bars(SYMBOLS, days, seed=4, trend_prob=1.0)

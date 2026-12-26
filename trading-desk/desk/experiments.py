@@ -234,6 +234,9 @@ def research_summary(lab_dir: Path) -> dict | None:
     if not experiments:
         return None
     ledger = read_jsonl(lab_dir / "tracks_ledger.jsonl")
+    from .settle import track_summary
+
+    settled = track_summary(lab_dir)
     tracks = []
     for track in read_tracks(lab_dir):
         rows = [r for r in ledger if r["track"] == track["id"]]
@@ -248,6 +251,7 @@ def research_summary(lab_dir: Path) -> dict | None:
             "forward_avg_r": round(sum(r["r_sum"] for r in rows) / n_trades, 3) if n_trades else 0.0,
             "design_avg_r": (exp.get("design") or {}).get("avg_r"),
             "holdout_avg_r": (exp.get("holdout") or {}).get("avg_r"),
+            "settled": settled.get(track["id"]),
         })
     looked = sum(1 for e in experiments if e.get("holdout"))
     return {
@@ -274,17 +278,26 @@ def render_research(r: dict) -> list[str]:
         lines += [
             "### Forward test of promoted strategies",
             "",
-            "| Track | Registered | Sessions | Return | t | Trades | Avg R forward | Avg R design | Avg R holdout |",
-            "|---|---|---|---|---|---|---|---|---|",
+            "| Track | Registered | Sessions | Return | t | Trades | Avg R forward | Settled: sessions, return, t, avg R | Avg R design | Avg R holdout |",
+            "|---|---|---|---|---|---|---|---|---|---|",
         ]
         for t in r["tracks"]:
             fmt = lambda x: f"{x:+.3f}" if isinstance(x, (int, float)) else "n/a"  # noqa: E731
+            st = t.get("settled")
+            settled = (f"{st['sessions']}, {st['return_pct']:+.2f}%, {st['t']:+.2f}, {fmt(st['avg_r']) if st['trades'] else 'n/a'}"
+                       if st else "none yet")
             lines.append(
                 f"| `{t['id']}`{'' if t['status'] == 'active' else ' (' + t['status'] + ')'} | {t['registered_at'][:10]} | "
                 f"{t['forward_sessions']} | {t['forward_return_pct']:+.2f}% | {t['forward_t']:+.2f} | {t['forward_trades']} | "
-                f"{fmt(t['forward_avg_r']) if t['forward_trades'] else 'n/a'} | {fmt(t['design_avg_r'])} | {fmt(t['holdout_avg_r'])} |"
+                f"{fmt(t['forward_avg_r']) if t['forward_trades'] else 'n/a'} | {settled} | {fmt(t['design_avg_r'])} | {fmt(t['holdout_avg_r'])} |"
             )
-        lines += ["", "Each track trades its own simulated account under the default hard limits, from the first session after it was registered.", ""]
+        lines += [
+            "",
+            "Each track trades its own simulated account under the default hard limits, from the first session after it was registered. "
+            "The first set of columns is what was written on the day, on bars the data source later revised; the settled columns score "
+            "the same sessions again once a later session exists in the data (`lab/settled.jsonl`), and are the ones to trust.",
+            "",
+        ]
     lines += [
         "### Experiment log",
         "",

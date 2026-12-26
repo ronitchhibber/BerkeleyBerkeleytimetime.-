@@ -1,6 +1,6 @@
 # Trading lab report
 
-Generated 2026-12-25T16:39:40-05:00. Data: Yahoo Finance 5-minute bars, sessions 2026-10-01 to 2026-12-24. Simulated fills on real 5-minute bars; no orders were sent anywhere.
+Generated 2026-12-25T16:39:40-05:00. Data: CSV data/yahoo_5m.csv, sessions 2026-10-01 to 2026-12-24. Simulated fills on real 5-minute bars; no orders were sent anywhere.
 
 ## Where things stand
 
@@ -9,6 +9,7 @@ Generated 2026-12-25T16:39:40-05:00. Data: Yahoo Finance 5-minute bars, sessions
 - Recent winners did not reliably keep winning: the best third of settings by trailing score beat the worst third by -0.011% a day (t = -0.13), which is noise. Until that changes, re-tuning mostly chases the last few weeks.
 - The best of 45 settings over the tuning window scores t = +2.20. With that many tries, a score near 2.8 is what the luckiest of them reaches with no edge at all, so only a score well above that means much.
 - The forward test has 13 pre-committed sessions so far. It needs a few dozen before it can say anything.
+- Scored again on settled bars, the 12 pre-committed sessions to 2026-12-23 returned +1.48% against +3.12% for the defaults; the rows written on the day said +2.79% against +2.48%. Trust the settled figures.
 
 ## The last 30 sessions
 
@@ -76,24 +77,35 @@ Top and bottom of the tuning window:
 
 `forward` rows are the real test. `walkforward` rows were reconstructed after the fact under the same rule (settings chosen only from earlier sessions), so they are fair but not pre-registered.
 
+### Settled re-score
+
+The data source revises a session's bars after the close, and the rows above are written about forty minutes after the bell. Each pre-committed session is therefore scored a second time, with the same locked settings, once a later session exists in the data. The second score is kept in `lab/settled.jsonl`; the rows above are never changed.
+
+| Pre-committed sessions | Re-tuned settings | Defaults | Trades |
+|---|---|---|---|
+| 12 (2026-12-08 to 2026-12-23), as recorded on the day | +2.79% | +2.48% | 54 |
+| The same sessions on settled bars | +1.48% | +3.12% | 45 |
+
+10 of the 12 sessions came out differently on settled bars (a different trade count, or a return at least 0.01 points away). The settled figures are the ones to trust. Not yet settled: 2026-12-24.
+
 ## Strategy research
 
 45 ideas tested so far; 10 cleared the design gate and had the held-back sessions looked at; 8 were promoted to the forward test. With 45 tries, expect the luckiest no-edge idea to score about t = 2.8 on its design window, and expect roughly half of the no-edge ideas that reach the holdout to pass it by chance. The forward rows below are what count.
 
 ### Forward test of promoted strategies
 
-| Track | Registered | Sessions | Return | t | Trades | Avg R forward | Avg R design | Avg R holdout |
-|---|---|---|---|---|---|---|---|---|
-| `late_momentum-E009` | 2026-12-07 | 13 | -0.37% | -0.48 | 36 | -0.065 | +0.089 | +0.055 |
-| `late_momentum-E012` | 2026-12-07 | 13 | -1.31% | -2.26 | 36 | -0.094 | +0.067 | +0.106 |
-| `late_momentum-E013` | 2026-12-07 | 13 | -1.70% | -2.57 | 36 | -0.144 | +0.102 | +0.123 |
-| `rel_strength-E014` | 2026-12-07 | 13 | -0.94% | -1.76 | 36 | -0.048 | +0.062 | +0.018 |
-| `daily_reversal-E021` | 2026-12-08 | 13 | +0.26% | +0.10 | 35 | +0.013 | +0.304 | +0.122 |
-| `daily_reversal-E022` | 2026-12-08 | 13 | -1.35% | -0.60 | 38 | -0.016 | +0.186 | +0.108 |
-| `pdh_fail-E026` | 2026-12-08 | 12 | +0.09% | +0.11 | 36 | +0.283 | +0.223 | +0.047 |
-| `overnight_tug-E045` | 2026-12-23 | 1 | +0.04% | +0.00 | 3 | +0.153 | +0.146 | +0.035 |
+| Track | Registered | Sessions | Return | t | Trades | Avg R forward | Settled: sessions, return, t, avg R | Avg R design | Avg R holdout |
+|---|---|---|---|---|---|---|---|---|---|
+| `late_momentum-E009` | 2026-12-07 | 13 | -0.37% | -0.48 | 36 | -0.065 | 12, -0.38%, -0.49, -0.065 | +0.089 | +0.055 |
+| `late_momentum-E012` | 2026-12-07 | 13 | -1.31% | -2.26 | 36 | -0.094 | 12, -1.32%, -2.30, -0.094 | +0.067 | +0.106 |
+| `late_momentum-E013` | 2026-12-07 | 13 | -1.70% | -2.57 | 36 | -0.144 | 12, -1.70%, -2.61, -0.144 | +0.102 | +0.123 |
+| `rel_strength-E014` | 2026-12-07 | 13 | -0.94% | -1.76 | 36 | -0.048 | 12, -0.93%, -1.77, -0.048 | +0.062 | +0.018 |
+| `daily_reversal-E021` | 2026-12-08 | 13 | +0.26% | +0.10 | 35 | +0.013 | 12, +0.27%, +0.10, +0.015 | +0.304 | +0.122 |
+| `daily_reversal-E022` | 2026-12-08 | 13 | -1.35% | -0.60 | 38 | -0.016 | 12, -1.23%, -0.54, -0.009 | +0.186 | +0.108 |
+| `pdh_fail-E026` | 2026-12-08 | 12 | +0.09% | +0.11 | 36 | +0.283 | 11, +0.30%, +0.37, +0.320 | +0.223 | +0.047 |
+| `overnight_tug-E045` | 2026-12-23 | 1 | +0.04% | +0.00 | 3 | +0.153 | none yet | +0.146 | +0.035 |
 
-Each track trades its own simulated account under the default hard limits, from the first session after it was registered.
+Each track trades its own simulated account under the default hard limits, from the first session after it was registered. The first set of columns is what was written on the day, on bars the data source later revised; the settled columns score the same sessions again once a later session exists in the data (`lab/settled.jsonl`), and are the ones to trust.
 
 ### Experiment log
 
