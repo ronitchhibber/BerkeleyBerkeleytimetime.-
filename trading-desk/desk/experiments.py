@@ -234,6 +234,7 @@ def research_summary(lab_dir: Path) -> dict | None:
     if not experiments:
         return None
     ledger = read_jsonl(lab_dir / "tracks_ledger.jsonl")
+    from .history import read_history
     from .settle import track_summary
 
     settled = track_summary(lab_dir)
@@ -260,6 +261,7 @@ def research_summary(lab_dir: Path) -> dict | None:
         "promoted": sum(1 for e in experiments if e.get("track")),
         "noise_bar_t": round(sqrt(2.0 * max(0.7, __import__("math").log(max(len(experiments), 2)))), 1),
         "tracks": tracks,
+        "history": read_history(lab_dir),
         "log": experiments,
     }
 
@@ -298,6 +300,10 @@ def render_research(r: dict) -> list[str]:
             "the same sessions again once a later session exists in the data (`lab/settled.jsonl`), and are the ones to trust.",
             "",
         ]
+    if r.get("history"):
+        from .history import render_history
+
+        lines += render_history(r["history"])
     lines += [
         "### Experiment log",
         "",

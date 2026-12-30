@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-12-29T16:39:39-05:00",
-  "source": "Yahoo Finance 5-minute bars",
+  "source": "CSV data/yahoo_5m.csv",
   "sessions": {
     "first": "2026-10-05",
     "last": "2026-12-29",
@@ -559,20 +559,7 @@
     "expectancy_r": 0.0,
     "baseline_return_pct": 1.95
   },
-  "new_rows": [
-    {
-      "day": "2026-12-29",
-      "kind": "forward",
-      "variant": "orb-both-1.5R-or30",
-      "label": "ORB only, long and short, 1.5R target, 30-min opening range",
-      "train_score": 2.06,
-      "return_pct": -0.1756,
-      "trades": 3,
-      "wins": 0,
-      "r_sum": -1.803,
-      "baseline_return_pct": 0.043
-    }
-  ],
+  "new_rows": [],
   "ledger_tail": [
     {
       "day": "2026-12-08",
@@ -789,7 +776,7 @@
     "tracks": [
       {
         "id": "late_momentum-E009",
-        "status": "active",
+        "status": "retired",
         "registered_at": "2026-12-07T16:47:57-05:00",
         "hypothesis": "Found in E001: over the design window the last half hour gave back the morning's direction (day-level t -5.4). If that is a regime effect (dealers long gamma) and not luck, fading the morning direction at 15:30 keeps working on the held-back sessions.",
         "forward_sessions": 15,
@@ -810,7 +797,7 @@
       },
       {
         "id": "late_momentum-E012",
-        "status": "active",
+        "status": "retired",
         "registered_at": "2026-12-07T16:49:06-05:00",
         "hypothesis": "If E009 is hedging flow (dealers long gamma lean against the day's move), the whole day's move from the prior close should be a better thing to fade at 15:30 than the first half hour alone.",
         "forward_sessions": 15,
@@ -831,7 +818,7 @@
       },
       {
         "id": "late_momentum-E013",
-        "status": "active",
+        "status": "retired",
         "registered_at": "2026-12-07T19:52:14-05:00",
         "hypothesis": "If the E012 reversal is hedging flow, the flow scales with the size of the day's move while costs stay fixed: fading only days that moved 0.5%+ should earn more per trade than fading every day.",
         "forward_sessions": 15,
@@ -852,7 +839,7 @@
       },
       {
         "id": "rel_strength-E014",
-        "status": "active",
+        "status": "retired",
         "registered_at": "2026-12-07T19:52:15-05:00",
         "hypothesis": "The late reversal may be relative, not just market-wide: the day's three biggest out- and under-performers vs SPY give some of it back in the last half hour (profit taking and rebalancing). Long laggards and short leaders is roughly market-neutral.",
         "forward_sessions": 15,
@@ -894,7 +881,7 @@
       },
       {
         "id": "daily_reversal-E022",
-        "status": "active",
+        "status": "retired",
         "registered_at": "2026-12-08T07:51:53-05:00",
         "hypothesis": "Short-term reversal is documented most strongly at the one-week horizon (Lehmann 1990, Jegadeesh 1990). If E021 is that effect, a name 4%+ ahead of or behind SPY over five sessions should give some back intraday too.",
         "forward_sessions": 15,
@@ -956,6 +943,232 @@
         }
       }
     ],
+    "history": {
+      "at": "2026-12-29T19:55:10-05:00",
+      "cutoff": "2026-10-05",
+      "symbols": [
+        "AAPL",
+        "AMD",
+        "AMZN",
+        "GOOGL",
+        "META",
+        "MSFT",
+        "NVDA",
+        "QQQ",
+        "SPY",
+        "TSLA"
+      ],
+      "checks": {
+        "daily_reversal-E021": {
+          "strategy": "daily_reversal",
+          "params": {
+            "include_gap": true
+          },
+          "first_day": "2016-12-30",
+          "last_day": "2026-10-02",
+          "sessions": 2452,
+          "days": 2128,
+          "trades": 5290,
+          "avg_pct": 0.0645,
+          "day_avg_pct": 0.0096,
+          "t": 0.21,
+          "gross_avg_pct": 0.1045,
+          "cost_pct": 0.04,
+          "win_rate": 0.514,
+          "long": {
+            "days": 1278,
+            "trades": 2452,
+            "avg_pct": 0.1197,
+            "day_avg_pct": -0.0115,
+            "t": -0.16
+          },
+          "short": {
+            "days": 1503,
+            "trades": 2838,
+            "avg_pct": 0.0167,
+            "day_avg_pct": -0.0178,
+            "t": -0.28
+          },
+          "years": {
+            "2017": {
+              "days": 194,
+              "trades": 370,
+              "avg_pct": -0.0569,
+              "day_avg_pct": -0.1073,
+              "t": -0.78
+            },
+            "2018": {
+              "days": 219,
+              "trades": 527,
+              "avg_pct": 0.3584,
+              "day_avg_pct": 0.3039,
+              "t": 2.03
+            },
+            "2019": {
+              "days": 204,
+              "trades": 406,
+              "avg_pct": -0.0844,
+              "day_avg_pct": -0.1911,
+              "t": -1.46
+            },
+            "2020": {
+              "days": 227,
+              "trades": 707,
+              "avg_pct": 0.2966,
+              "day_avg_pct": 0.2611,
+              "t": 1.58
+            },
+            "2021": {
+              "days": 202,
+              "trades": 482,
+              "avg_pct": 0.0339,
+              "day_avg_pct": -0.1517,
+              "t": -1.08
+            },
+            "2022": {
+              "days": 233,
+              "trades": 623,
+              "avg_pct": -0.1337,
+              "day_avg_pct": -0.0691,
+              "t": -0.4
+            },
+            "2023": {
+              "days": 217,
+              "trades": 537,
+              "avg_pct": 0.0886,
+              "day_avg_pct": 0.0657,
+              "t": 0.49
+            },
+            "2024": {
+              "days": 231,
+              "trades": 565,
+              "avg_pct": 0.0427,
+              "day_avg_pct": -0.012,
+              "t": -0.1
+            },
+            "2025": {
+              "days": 225,
+              "trades": 566,
+              "avg_pct": 0.1004,
+              "day_avg_pct": 0.0334,
+              "t": 0.25
+            },
+            "2026": {
+              "days": 176,
+              "trades": 507,
+              "avg_pct": -0.1258,
+              "day_avg_pct": -0.1012,
+              "t": -0.79
+            }
+          },
+          "positive_years": 6,
+          "supported": false
+        },
+        "overnight_tug-E045": {
+          "strategy": "overnight_tug",
+          "params": {},
+          "first_day": "2016-12-30",
+          "last_day": "2026-10-02",
+          "sessions": 2452,
+          "days": 2441,
+          "trades": 13747,
+          "avg_pct": 0.0127,
+          "day_avg_pct": 0.0131,
+          "t": 0.88,
+          "gross_avg_pct": 0.0527,
+          "cost_pct": 0.04,
+          "win_rate": 0.504,
+          "long": {
+            "days": 2441,
+            "trades": 7028,
+            "avg_pct": 0.0489,
+            "day_avg_pct": 0.0492,
+            "t": 1.44
+          },
+          "short": {
+            "days": 2441,
+            "trades": 6719,
+            "avg_pct": -0.0252,
+            "day_avg_pct": -0.0385,
+            "t": -1.02
+          },
+          "years": {
+            "2017": {
+              "days": 241,
+              "trades": 1296,
+              "avg_pct": 0.0099,
+              "day_avg_pct": 0.0023,
+              "t": 0.06
+            },
+            "2018": {
+              "days": 251,
+              "trades": 1396,
+              "avg_pct": 0.0443,
+              "day_avg_pct": 0.0378,
+              "t": 0.7
+            },
+            "2019": {
+              "days": 252,
+              "trades": 1381,
+              "avg_pct": -0.0079,
+              "day_avg_pct": -0.0025,
+              "t": -0.07
+            },
+            "2020": {
+              "days": 253,
+              "trades": 1418,
+              "avg_pct": 0.0316,
+              "day_avg_pct": 0.0304,
+              "t": 0.57
+            },
+            "2021": {
+              "days": 252,
+              "trades": 1393,
+              "avg_pct": -0.0192,
+              "day_avg_pct": -0.0148,
+              "t": -0.36
+            },
+            "2022": {
+              "days": 251,
+              "trades": 1434,
+              "avg_pct": 0.0125,
+              "day_avg_pct": 0.017,
+              "t": 0.37
+            },
+            "2023": {
+              "days": 250,
+              "trades": 1443,
+              "avg_pct": 0.0392,
+              "day_avg_pct": 0.0463,
+              "t": 1.16
+            },
+            "2024": {
+              "days": 252,
+              "trades": 1453,
+              "avg_pct": -0.0241,
+              "day_avg_pct": -0.0267,
+              "t": -0.58
+            },
+            "2025": {
+              "days": 250,
+              "trades": 1425,
+              "avg_pct": 0.0321,
+              "day_avg_pct": 0.032,
+              "t": 0.63
+            },
+            "2026": {
+              "days": 189,
+              "trades": 1108,
+              "avg_pct": 0.0063,
+              "day_avg_pct": 0.0075,
+              "t": 0.13
+            }
+          },
+          "positive_years": 7,
+          "supported": false
+        }
+      }
+    },
     "log": [
       {
         "id": "E001",

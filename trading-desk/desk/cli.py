@@ -225,6 +225,26 @@ def cmd_lab(args) -> int:
     return 0
 
 
+def cmd_history(args) -> int:
+    """Check the tracked daily signals on years of daily bars (see desk/history.py)."""
+    from .data.yahoo import fetch_daily
+    from .history import render_history, run_history
+
+    cfg = _config(args)
+    now = datetime.now(ET)
+    cache = Path("data") / "yahoo_5m.csv"
+    if args.cutoff:
+        cutoff = args.cutoff
+    elif cache.exists():
+        cutoff = min(b.ts.date() for b in read_csv(cache)).isoformat()
+    else:
+        cutoff = (now.date() - timedelta(days=95)).isoformat()
+    _say(f"fetching {args.years} years of daily bars for {len(cfg.symbols)} symbols from Yahoo Finance")
+    out = run_history(fetch_daily(cfg.symbols, years=args.years), Path(args.lab_dir), cutoff=cutoff, now=now, base=cfg)
+    _say("\n".join(render_history(out)) or "no active track has a signal that can be checked on daily bars")
+    return 0
+
+
 def cmd_experiment(args) -> int:
     """Test one research strategy: design window, then the held-back sessions if it passes."""
     from .data.yahoo import complete_sessions, fetch_bars
@@ -478,6 +498,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--refresh", action="store_true", help="download fresh bars first")
     p.add_argument("--lab-dir", default="lab")
     p.set_defaults(func=cmd_experiment)
+
+    p = sub.add_parser("history", help="check the tracked daily signals on years of daily bars")
+    common(p, llm=False)
+    p.add_argument("--years", type=int, default=10)
+    p.add_argument("--cutoff", help="leave out sessions from this date on (default: the first 5-minute session)")
+    p.add_argument("--lab-dir", default="lab")
+    p.set_defaults(func=cmd_history)
 
     p = sub.add_parser("run", help="trade one live session")
     common(p)

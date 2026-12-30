@@ -1,0 +1,226 @@
+{
+  "at": "2026-12-29T19:55:10-05:00",
+  "cutoff": "2026-10-05",
+  "symbols": [
+    "AAPL",
+    "AMD",
+    "AMZN",
+    "GOOGL",
+    "META",
+    "MSFT",
+    "NVDA",
+    "QQQ",
+    "SPY",
+    "TSLA"
+  ],
+  "checks": {
+    "daily_reversal-E021": {
+      "strategy": "daily_reversal",
+      "params": {
+        "include_gap": true
+      },
+      "first_day": "2016-12-30",
+      "last_day": "2026-10-02",
+      "sessions": 2452,
+      "days": 2128,
+      "trades": 5290,
+      "avg_pct": 0.0645,
+      "day_avg_pct": 0.0096,
+      "t": 0.21,
+      "gross_avg_pct": 0.1045,
+      "cost_pct": 0.04,
+      "win_rate": 0.514,
+      "long": {
+        "days": 1278,
+        "trades": 2452,
+        "avg_pct": 0.1197,
+        "day_avg_pct": -0.0115,
+        "t": -0.16
+      },
+      "short": {
+        "days": 1503,
+        "trades": 2838,
+        "avg_pct": 0.0167,
+        "day_avg_pct": -0.0178,
+        "t": -0.28
+      },
+      "years": {
+        "2017": {
+          "days": 194,
+          "trades": 370,
+          "avg_pct": -0.0569,
+          "day_avg_pct": -0.1073,
+          "t": -0.78
+        },
+        "2018": {
+          "days": 219,
+          "trades": 527,
+          "avg_pct": 0.3584,
+          "day_avg_pct": 0.3039,
+          "t": 2.03
+        },
+        "2019": {
+          "days": 204,
+          "trades": 406,
+          "avg_pct": -0.0844,
+          "day_avg_pct": -0.1911,
+          "t": -1.46
+        },
+        "2020": {
+          "days": 227,
+          "trades": 707,
+          "avg_pct": 0.2966,
+          "day_avg_pct": 0.2611,
+          "t": 1.58
+        },
+        "2021": {
+          "days": 202,
+          "trades": 482,
+          "avg_pct": 0.0339,
+          "day_avg_pct": -0.1517,
+          "t": -1.08
+        },
+        "2022": {
+          "days": 233,
+          "trades": 623,
+          "avg_pct": -0.1337,
+          "day_avg_pct": -0.0691,
+          "t": -0.4
+        },
+        "2023": {
+          "days": 217,
+          "trades": 537,
+          "avg_pct": 0.0886,
+          "day_avg_pct": 0.0657,
+          "t": 0.49
+        },
+        "2024": {
+          "days": 231,
+          "trades": 565,
+          "avg_pct": 0.0427,
+          "day_avg_pct": -0.012,
+          "t": -0.1
+        },
+        "2025": {
+          "days": 225,
+          "trades": 566,
+          "avg_pct": 0.1004,
+          "day_avg_pct": 0.0334,
+          "t": 0.25
+        },
+        "2026": {
+          "days": 176,
+          "trades": 507,
+          "avg_pct": -0.1258,
+          "day_avg_pct": -0.1012,
+          "t": -0.79
+        }
+      },
+      "positive_years": 6,
+      "supported": false
+    },
+    "overnight_tug-E045": {
+      "strategy": "overnight_tug",
+      "params": {},
+      "first_day": "2016-12-30",
+      "last_day": "2026-10-02",
+      "sessions": 2452,
+      "days": 2441,
+      "trades": 13747,
+      "avg_pct": 0.0127,
+      "day_avg_pct": 0.0131,
+      "t": 0.88,
+      "gross_avg_pct": 0.0527,
+      "cost_pct": 0.04,
+      "win_rate": 0.504,
+      "long": {
+        "days": 2441,
+        "trades": 7028,
+        "avg_pct": 0.0489,
+        "day_avg_pct": 0.0492,
+        "t": 1.44
+      },
+      "short": {
+        "days": 2441,
+        "trades": 6719,
+        "avg_pct": -0.0252,
+        "day_avg_pct": -0.0385,
+        "t": -1.02
+      },
+      "years": {
+        "2017": {
+          "days": 241,
+          "trades": 1296,
+          "avg_pct": 0.0099,
+          "day_avg_pct": 0.0023,
+          "t": 0.06
+        },
+        "2018": {
+          "days": 251,
+          "trades": 1396,
+          "avg_pct": 0.0443,
+          "day_avg_pct": 0.0378,
+          "t": 0.7
+        },
+        "2019": {
+          "days": 252,
+          "trades": 1381,
+          "avg_pct": -0.0079,
+          "day_avg_pct": -0.0025,
+          "t": -0.07
+        },
+        "2020": {
+          "days": 253,
+          "trades": 1418,
+          "avg_pct": 0.0316,
+          "day_avg_pct": 0.0304,
+          "t": 0.57
+        },
+        "2021": {
+          "days": 252,
+          "trades": 1393,
+          "avg_pct": -0.0192,
+          "day_avg_pct": -0.0148,
+          "t": -0.36
+        },
+        "2022": {
+          "days": 251,
+          "trades": 1434,
+          "avg_pct": 0.0125,
+          "day_avg_pct": 0.017,
+          "t": 0.37
+        },
+        "2023": {
+          "days": 250,
+          "trades": 1443,
+          "avg_pct": 0.0392,
+          "day_avg_pct": 0.0463,
+          "t": 1.16
+        },
+        "2024": {
+          "days": 252,
+          "trades": 1453,
+          "avg_pct": -0.0241,
+          "day_avg_pct": -0.0267,
+          "t": -0.58
+        },
+        "2025": {
+          "days": 250,
+          "trades": 1425,
+          "avg_pct": 0.0321,
+          "day_avg_pct": 0.032,
+          "t": 0.63
+        },
+        "2026": {
+          "days": 189,
+          "trades": 1108,
+          "avg_pct": 0.0063,
+          "day_avg_pct": 0.0075,
+          "t": 0.13
+        }
+      },
+      "positive_years": 7,
+      "supported": false
+    }
+  }
+}

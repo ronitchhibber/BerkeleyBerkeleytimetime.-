@@ -94,3 +94,59 @@ def complete_sessions(bars: list[Bar], *, now: datetime, min_bars: int = 30) -> 
         if finished and n / symbols >= min_bars:
             keep.add(day)
     return [b for b in bars if b.ts.date() in keep]
+
+
+def parse_daily(symbol: str, payload: dict) -> list[dict]:
+    """Turn one daily chart response into rows of day, open, high, low, close and the
+    dividend that went ex that day (0.0 when none). Prices are split-adjusted by Yahoo."""
+    chart = (payload or {}).get("chart") or {}
+    if chart.get("error"):
+        raise ValueError(f"Yahoo error for {symbol}: {chart['error']}")
+    results = chart.get("result") or []
+    if not results or not results[0].get("timestamp"):
+        return []
+    result = results[0]
+    quote = result["indicators"]["quote"][0]
+    paid: dict[str, float] = {}
+    for event in ((result.get("events") or {}).get("dividends") or {}).values():
+        day = datetime.fromtimestamp(event["date"], timezone.utc).astimezone(ET).date().isoformat()
+        paid[day] = paid.get(day, 0.0) + float(event["amount"])
+    rows = {}
+    for i, epoch in enumerate(result["timestamp"]):
+        values = [quote[k][i] for k in ("open", "high", "low", "close")]
+        if any(v is None for v in values) or min(values) <= 0:
+            continue
+        day = datetime.fromtimestamp(epoch, timezone.utc).astimezone(ET).date().isoformat()
+        o, h, l, c = values
+        rows[day] = {"day": day, "open": o, "high": max(h, o, c), "low": min(l, o, c), "close": c,
+                     "dividend": paid.get(day, 0.0)}
+    return [rows[d] for d in sorted(rows)]
+
+
+def fetch_daily(
+    symbols: list[str],
+    *,
+    years: int = 10,
+    transport: Transport | None = None,
+    sleep: Callable[[float], None] | None = None,
+) -> dict[str, list[dict]]:
+    """Daily bars per symbol for the last `years` years, oldest first."""
+    kwargs = {"sleep": sleep} if sleep else {}
+    out: dict[str, list[dict]] = {}
+    for symbol in symbols:
+        params = {"interval": "1d", "range": f"{years}y", "events": "div", "includePrePost": "false"}
+        last: Exception | None = None
+        for host in HOSTS:
+            try:
+                payload = request_json(
+                    "GET", f"{host}/v8/finance/chart/{symbol}", params=params,
+                    headers={"User-Agent": "Mozilla/5.0"}, retries=2, transport=transport, **kwargs,
+                )
+                out[symbol] = parse_daily(symbol, payload)
+                last = None
+                break
+            except Exception as exc:  # try the other host before giving up on the symbol
+                last = exc
+        if last is not None:
+            raise RuntimeError(f"could not fetch {symbol} from Yahoo: {last}") from last
+    return out

@@ -20,7 +20,9 @@
     },
     "hypothesis": "Found in E001: over the design window the last half hour gave back the morning's direction (day-level t -5.4). If that is a regime effect (dealers long gamma) and not luck, fading the morning direction at 15:30 keeps working on the held-back sessions.",
     "registered_at": "2026-12-07T16:47:57-05:00",
-    "status": "active"
+    "status": "retired",
+    "retired_at": "2026-12-29T19:52:04-05:00",
+    "retired_reason": "15 forward sessions, average R -0.073 on 42 trades (return -0.53%); settled record over 14 sessions agrees (-0.056R). Fading the morning's direction at 15:30 did not hold up forward."
   },
   {
     "id": "late_momentum-E012",
@@ -45,7 +47,9 @@
     },
     "hypothesis": "If E009 is hedging flow (dealers long gamma lean against the day's move), the whole day's move from the prior close should be a better thing to fade at 15:30 than the first half hour alone.",
     "registered_at": "2026-12-07T16:49:06-05:00",
-    "status": "active"
+    "status": "retired",
+    "retired_at": "2026-12-29T19:52:04-05:00",
+    "retired_reason": "15 forward sessions, average R -0.084 on 42 trades (return -1.39%, t -2.32); settled record over 14 sessions agrees (-0.083R). Fading the day's move at 15:30 lost money forward."
   },
   {
     "id": "late_momentum-E013",
@@ -72,7 +76,9 @@
     },
     "hypothesis": "If the E012 reversal is hedging flow, the flow scales with the size of the day's move while costs stay fixed: fading only days that moved 0.5%+ should earn more per trade than fading every day.",
     "registered_at": "2026-12-07T19:52:14-05:00",
-    "status": "active"
+    "status": "retired",
+    "retired_at": "2026-12-29T19:52:04-05:00",
+    "retired_reason": "15 forward sessions, average R -0.158 on 42 trades (return -1.98%, t -2.97); settled record over 14 sessions agrees (-0.148R). The worst forward record of any track."
   },
   {
     "id": "rel_strength-E014",
@@ -109,7 +115,9 @@
     },
     "hypothesis": "The late reversal may be relative, not just market-wide: the day's three biggest out- and under-performers vs SPY give some of it back in the last half hour (profit taking and rebalancing). Long laggards and short leaders is roughly market-neutral.",
     "registered_at": "2026-12-07T19:52:15-05:00",
-    "status": "active"
+    "status": "retired",
+    "retired_at": "2026-12-29T19:52:04-05:00",
+    "retired_reason": "15 forward sessions, average R -0.077 on 42 trades (return -1.25%, t -2.31); settled record over 14 sessions agrees (-0.067R). Late-day relative strength did not continue forward."
   },
   {
     "id": "daily_reversal-E021",
@@ -159,7 +167,9 @@
     },
     "hypothesis": "Short-term reversal is documented most strongly at the one-week horizon (Lehmann 1990, Jegadeesh 1990). If E021 is that effect, a name 4%+ ahead of or behind SPY over five sessions should give some back intraday too.",
     "registered_at": "2026-12-08T07:51:53-05:00",
-    "status": "active"
+    "status": "retired",
+    "retired_at": "2026-12-29T19:52:04-05:00",
+    "retired_reason": "15 forward sessions, average R -0.016 on 40 trades (return -1.37%); settled record over 14 sessions agrees in sign (-0.002R). The 5-day version of the reversal added nothing over E021."
   },
   {
     "id": "pdh_fail-E026",

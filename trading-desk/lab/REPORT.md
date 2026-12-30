@@ -1,6 +1,6 @@
 # Trading lab report
 
-Generated 2026-12-29T16:39:39-05:00. Data: Yahoo Finance 5-minute bars, sessions 2026-10-05 to 2026-12-29. Simulated fills on real 5-minute bars; no orders were sent anywhere.
+Generated 2026-12-29T16:39:39-05:00. Data: CSV data/yahoo_5m.csv, sessions 2026-10-05 to 2026-12-29. Simulated fills on real 5-minute bars; no orders were sent anywhere.
 
 ## Where things stand
 
@@ -98,16 +98,27 @@ Between the last two downloads the bars of 2026-12-28 changed: of 780, 129 have 
 
 | Track | Registered | Sessions | Return | t | Trades | Avg R forward | Settled: sessions, return, t, avg R | Avg R design | Avg R holdout |
 |---|---|---|---|---|---|---|---|---|---|
-| `late_momentum-E009` | 2026-12-07 | 15 | -0.53% | -0.66 | 42 | -0.073 | 14, -0.33%, -0.42, -0.056 | +0.089 | +0.055 |
-| `late_momentum-E012` | 2026-12-07 | 15 | -1.39% | -2.32 | 42 | -0.084 | 14, -1.27%, -2.11, -0.083 | +0.067 | +0.106 |
-| `late_momentum-E013` | 2026-12-07 | 15 | -1.98% | -2.97 | 42 | -0.158 | 14, -1.77%, -2.66, -0.148 | +0.102 | +0.123 |
-| `rel_strength-E014` | 2026-12-07 | 15 | -1.25% | -2.31 | 42 | -0.077 | 14, -1.08%, -2.01, -0.067 | +0.062 | +0.018 |
+| `late_momentum-E009` (retired) | 2026-12-07 | 15 | -0.53% | -0.66 | 42 | -0.073 | 14, -0.33%, -0.42, -0.056 | +0.089 | +0.055 |
+| `late_momentum-E012` (retired) | 2026-12-07 | 15 | -1.39% | -2.32 | 42 | -0.084 | 14, -1.27%, -2.11, -0.083 | +0.067 | +0.106 |
+| `late_momentum-E013` (retired) | 2026-12-07 | 15 | -1.98% | -2.97 | 42 | -0.158 | 14, -1.77%, -2.66, -0.148 | +0.102 | +0.123 |
+| `rel_strength-E014` (retired) | 2026-12-07 | 15 | -1.25% | -2.31 | 42 | -0.077 | 14, -1.08%, -2.01, -0.067 | +0.062 | +0.018 |
 | `daily_reversal-E021` | 2026-12-08 | 15 | +1.04% | +0.35 | 37 | +0.066 | 14, +1.03%, +0.35, +0.066 | +0.304 | +0.122 |
-| `daily_reversal-E022` | 2026-12-08 | 15 | -1.37% | -0.60 | 40 | -0.016 | 14, -1.08%, -0.47, -0.002 | +0.186 | +0.108 |
+| `daily_reversal-E022` (retired) | 2026-12-08 | 15 | -1.37% | -0.60 | 40 | -0.016 | 14, -1.08%, -0.47, -0.002 | +0.186 | +0.108 |
 | `pdh_fail-E026` | 2026-12-08 | 14 | -0.06% | -0.06 | 41 | +0.221 | 13, +0.01%, +0.02, +0.246 | +0.223 | +0.047 |
 | `overnight_tug-E045` | 2026-12-23 | 3 | -0.20% | -0.68 | 9 | -0.074 | 2, +0.06%, +0.00, -0.007 | +0.146 | +0.035 |
 
 Each track trades its own simulated account under the default hard limits, from the first session after it was registered. The first set of columns is what was written on the day, on bars the data source later revised; the settled columns score the same sessions again once a later session exists in the data (`lab/settled.jsonl`), and are the ones to trust.
+
+### Long-history check of the tracked signals
+
+Tracks that choose their trades at the open from daily information can have that choice replayed on years of daily bars: the same rule and parameters, in at the open and out at the close, slippage taken off both ends. Every session from 2026-10-05 onwards (the 5-minute data) is left out, so this shares nothing with the design window, the holdout or the forward test. It checks the direction of the signal, not the strategy: there is no stop or target. A signal is called supported only with a positive net average, a day-level t of 2 or more, and a positive average in most calendar years. Nothing is promoted or retired on this check.
+
+| Track | Period | Days traded | Trades | Avg per trade, net | Before costs | Avg per day, net | t | Long leg | Short leg | Positive years | Supported |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| `daily_reversal-E021` | 2016-12-30 to 2026-10-02 | 2128 | 5290 | +0.065% | +0.104% | +0.010% | +0.21 | +0.120% (t -0.16) | +0.017% (t -0.28) | 6 of 10 | no |
+| `overnight_tug-E045` | 2016-12-30 to 2026-10-02 | 2441 | 13747 | +0.013% | +0.053% | +0.013% | +0.88 | +0.049% (t +1.44) | -0.025% (t -1.02) | 7 of 10 | no |
+
+The per-day average takes each day's trades together first, and t is measured on those daily figures; the two averages differ when the days with many trades behave differently from the days with few. The legs show the per-trade average.
 
 ### Experiment log
 
