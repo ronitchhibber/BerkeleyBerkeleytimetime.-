@@ -14,7 +14,7 @@
       "allow_short": true
     }
   },
-  "train_score": 2.25,
+  "train_score": 2.23,
   "train_window": [
     "2026-12-03",
     "2026-12-31"
